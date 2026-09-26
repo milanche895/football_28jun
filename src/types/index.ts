@@ -240,10 +240,25 @@ export interface ProgressResponse {
   createdAt: string
 }
 
+export interface ParentChildSummary {
+  id: string
+  firstName: string
+  lastName: string
+}
+
+export interface ParentAccountResponse {
+  id: string
+  email: string
+  fullName: string
+  phone?: string
+  children: ParentChildSummary[]
+}
+
 export interface CoachNoticeRequest {
   title: string
   message: string
   playerId?: string
+  parentUserId?: string
 }
 
 export interface CoachNoticeResponse {
@@ -252,6 +267,8 @@ export interface CoachNoticeResponse {
   message: string
   playerId?: string
   playerName?: string
+  parentUserId?: string
+  parentName?: string
   authorName?: string
   createdAt: string
 }

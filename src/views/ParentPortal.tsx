@@ -10,10 +10,8 @@ import {
   CardContent,
   Chip,
   CircularProgress,
-  Divider,
   Grid,
   Paper,
-  Rating,
   Tab,
   Tabs,
   TextField,
@@ -21,9 +19,9 @@ import {
 } from '@mui/material'
 import { parentApi } from '../api/parent'
 import { feesApi } from '../api/fees'
+import ChildProgress, { buildAssessments } from '../components/ChildProgress'
 import { MembershipRequestCreate } from '../types'
 import {
-  areaLabel,
   formatAmount,
   formatDate,
   formatMonth,
@@ -43,6 +41,7 @@ const emptyRequest: MembershipRequestCreate = {
 const ParentPortal = () => {
   const queryClient = useQueryClient()
   const [tab, setTab] = useState(0)
+  const [selectedChildId, setSelectedChildId] = useState<string | null>(null)
   const [form, setForm] = useState<MembershipRequestCreate>(emptyRequest)
   const [formError, setFormError] = useState('')
   const [formSuccess, setFormSuccess] = useState('')
@@ -58,6 +57,10 @@ const ParentPortal = () => {
   const progressQuery = useQuery({
     queryKey: ['progress'],
     queryFn: parentApi.getProgress,
+  })
+  const developmentQuery = useQuery({
+    queryKey: ['development'],
+    queryFn: parentApi.getDevelopment,
   })
   const feesQuery = useQuery({
     queryKey: ['parent-fees'],
@@ -90,15 +93,18 @@ const ParentPortal = () => {
   const children = childrenQuery.data || []
   const requests = requestsQuery.data || []
   const progress = progressQuery.data || []
+  const reports = developmentQuery.data || []
   const fees = feesQuery.data || []
   const notices = noticesQuery.data || []
   const unpaid = fees.filter((fee) => !fee.isPaid)
   const paid = fees.filter((fee) => fee.isPaid)
   const pendingCount = requests.filter((item) => item.status === 'PENDING').length
+  const selectedChild = children.find((child) => child.id === selectedChildId) || null
   const loading =
     childrenQuery.isLoading ||
     requestsQuery.isLoading ||
     progressQuery.isLoading ||
+    developmentQuery.isLoading ||
     feesQuery.isLoading ||
     noticesQuery.isLoading
 
@@ -119,27 +125,40 @@ const ParentPortal = () => {
 
   return (
     <Box>
-      <Typography variant="h4" component="h1" gutterBottom sx={{ fontSize: { xs: '1.6rem', sm: '2rem' } }}>
-        Портал за родитеље
-      </Typography>
-      <Typography color="text.secondary" sx={{ mb: 3 }}>
-        Овде шаљете захтев за чланство, пратите напредак деце, чланарине и обавештења тренера.
-      </Typography>
+      {!(tab === 0 && selectedChild) && (
+        <>
+          <Typography variant="h4" component="h1" gutterBottom sx={{ fontSize: { xs: '1.6rem', sm: '2rem' } }}>
+            Портал за родитеље
+          </Typography>
+          <Typography color="text.secondary" sx={{ mb: 3 }}>
+            Овде шаљете захтев за чланство, пратите напредак деце, чланарине и обавештења тренера.
+          </Typography>
 
-      <Tabs
-        value={tab}
-        onChange={(_event, value) => setTab(value)}
-        variant="scrollable"
-        scrollButtons="auto"
-        sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}
-      >
-        <Tab label="Моја деца" />
-        <Tab label={pendingCount ? `Захтев (${pendingCount})` : 'Захтев за чланство'} />
-        <Tab label="Чланарине" />
-        <Tab label={notices.length ? `Обавештења (${notices.length})` : 'Обавештења'} />
-      </Tabs>
+          <Tabs
+            value={tab}
+            onChange={(_event, value) => setTab(value)}
+            variant="scrollable"
+            scrollButtons="auto"
+            sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}
+          >
+            <Tab label="Моја деца" />
+            <Tab label={pendingCount ? `Захтев (${pendingCount})` : 'Захтев за чланство'} />
+            <Tab label="Чланарине" />
+            <Tab label={notices.length ? `Обавештења (${notices.length})` : 'Обавештења'} />
+          </Tabs>
+        </>
+      )}
 
-      {tab === 0 && (
+      {tab === 0 && selectedChild && (
+        <ChildProgress
+          child={selectedChild}
+          reports={reports.filter((report) => report.playerId === selectedChild.id)}
+          progress={progress.filter((entry) => entry.playerId === selectedChild.id)}
+          onBack={() => setSelectedChildId(null)}
+        />
+      )}
+
+      {tab === 0 && !selectedChild && (
         <Box display="flex" flexDirection="column" gap={2}>
           {pendingCount > 0 && (
             <Alert severity="info">
@@ -159,9 +178,33 @@ const ParentPortal = () => {
             </Paper>
           ) : (
             children.map((child) => {
-              const childProgress = progress.filter((entry) => entry.playerId === child.id)
+              const latest = buildAssessments(
+                reports.filter((report) => report.playerId === child.id),
+                progress.filter((entry) => entry.playerId === child.id)
+              )[0]
+              const openChild = () => {
+                setSelectedChildId(child.id)
+                window.scrollTo({ top: 0, behavior: 'smooth' })
+              }
               return (
-                <Card key={child.id}>
+                <Card
+                  key={child.id}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Анализа напретка: ${child.firstName} ${child.lastName}`}
+                  onClick={openChild}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault()
+                      openChild()
+                    }
+                  }}
+                  sx={{
+                    cursor: 'pointer',
+                    '&:hover': { boxShadow: 4 },
+                    '&:focus-visible': { outline: '2px solid #0C2E66', outlineOffset: 2 },
+                  }}
+                >
                   <CardContent>
                     <Box display="flex" justifyContent="space-between" gap={2} flexWrap="wrap">
                       <Box>
@@ -175,31 +218,44 @@ const ParentPortal = () => {
                       </Box>
                       <Chip label={child.isActive ? 'Активан' : 'Неактиван'} color={child.isActive ? 'success' : 'default'} />
                     </Box>
-                    <Divider sx={{ my: 2 }} />
-                    <Typography variant="subtitle1" gutterBottom>
-                      Напредак
-                    </Typography>
-                    {childProgress.length === 0 ? (
-                      <Typography color="text.secondary">Тренер још није унео напредак.</Typography>
-                    ) : (
-                      childProgress.map((entry) => (
-                        <Box key={entry.id} sx={{ py: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
-                          <Box display="flex" justifyContent="space-between" alignItems="center" gap={2}>
-                            <Typography fontWeight={600}>{areaLabel(entry.area)}</Typography>
-                            <Rating value={entry.rating} readOnly size="small" />
-                          </Box>
-                          <Typography variant="body2" color="text.secondary">
-                            {formatDate(entry.date)}
-                            {entry.coachName ? ` · ${entry.coachName}` : ''}
-                          </Typography>
-                          {entry.comment && (
-                            <Typography variant="body2" sx={{ mt: 0.5 }}>
-                              {entry.comment}
+                    {latest ? (
+                      <Box
+                        sx={{
+                          mt: 2,
+                          display: 'grid',
+                          gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+                          gap: 1.5,
+                        }}
+                      >
+                        {latest.corners.map((corner) => (
+                          <Box key={corner.key}>
+                            <Typography variant="caption" color="text.secondary">
+                              {corner.label}
                             </Typography>
-                          )}
-                        </Box>
-                      ))
+                            <Box sx={{ mt: 0.4, height: 6, borderRadius: 99, bgcolor: '#E6EDF4' }}>
+                              <Box
+                                sx={{
+                                  width: `${Math.min(100, (corner.score / 5) * 100)}%`,
+                                  height: '100%',
+                                  borderRadius: 99,
+                                  bgcolor: '#1E9B45',
+                                }}
+                              />
+                            </Box>
+                          </Box>
+                        ))}
+                      </Box>
+                    ) : (
+                      <Typography color="text.secondary" sx={{ mt: 1.5 }}>
+                        Тренер још није унео процену.
+                      </Typography>
                     )}
+                    {latest && (
+                      <Typography variant="body2" color="text.secondary" sx={{ mt: 1.25 }}>
+                        {formatDate(latest.date)} · {latest.coachName}
+                      </Typography>
+                    )}
+                    <Typography sx={{ mt: 1.5, fontWeight: 800, color: '#0C2E66' }}>Погледај анализу</Typography>
                   </CardContent>
                 </Card>
               )

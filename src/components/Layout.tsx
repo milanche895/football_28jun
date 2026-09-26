@@ -72,38 +72,19 @@ const Layout = ({ children }: LayoutProps) => {
 
   const accountLinks = !isAuthenticated
     ? []
-    : isAdmin
-      ? [
-          { label: 'Контролна табла', path: '/dashboard' },
-          { label: 'Играчи', path: '/players' },
-          { label: 'Чланарине', path: '/fees' },
-          { label: 'Родитељи', path: '/roditelji' },
-          { label: 'Структура', path: '/struktura' },
-          { label: 'Управљање новостима', path: '/news-admin' },
-          { label: 'Донатори и пријатељи', path: '/supporters-admin' },
-        ]
-      : isCoach
-        ? [
-            { label: 'Тренер', path: '/trener' },
-            { label: 'Клуб', path: '/klub' },
-            { label: 'Новости', path: '/news' },
-          ]
-        : isClubStaff
+    : isClubStaff
           ? [
               { label: 'Клуб', path: '/klub' },
               { label: 'Новости', path: '/news' },
             ]
-          : isParent
-            ? [
-                { label: 'Моја деца', path: '/roditelj' },
-                { label: 'Новости', path: '/news' },
-              ]
+          : isParent || isCoach || isAdmin
+            ? []
             : [{ label: 'Новости', path: '/news' }]
 
   const cta = !isAuthenticated
     ? { label: 'Пријави дете', path: '/register' }
     : {
-        label: isParent ? 'Моја деца' : isAdmin ? 'Контролна табла' : isCoach ? 'Тренер' : 'Клуб',
+        label: isParent ? 'Мој портал' : isAdmin ? 'Контролна табла' : isCoach ? 'Тренер' : 'Клуб',
         path: landingPath(user?.role),
       }
 
@@ -165,7 +146,7 @@ const Layout = ({ children }: LayoutProps) => {
         {isAuthenticated && (
           <ListItem disablePadding>
             <ListItemButton onClick={handleLogout}>
-              <ListItemText primary="Одјава" sx={{ color: '#B42318' }} />
+              <ListItemText primary={isParent || isCoach || isAdmin ? 'Одјави се' : 'Одјава'} sx={{ color: '#B42318' }} />
             </ListItemButton>
           </ListItem>
         )}
@@ -231,6 +212,24 @@ const Layout = ({ children }: LayoutProps) => {
               {!isAuthenticated ? (
                 <Button onClick={() => go('/login')} sx={{ ...linkSx('/login'), color: '#5E6A7A' }}>
                   Пријава
+                </Button>
+              ) : isParent || isCoach || isAdmin ? (
+                <Button
+                  onClick={handleLogout}
+                  variant="outlined"
+                  sx={{
+                    color: NAVY,
+                    borderColor: '#D5DEE8',
+                    fontWeight: 700,
+                    textTransform: 'none',
+                    borderRadius: '10px',
+                    px: 2,
+                    py: 1,
+                    whiteSpace: 'nowrap',
+                    '&:hover': { borderColor: NAVY, bgcolor: 'transparent' },
+                  }}
+                >
+                  Одјави се
                 </Button>
               ) : (
                 <>

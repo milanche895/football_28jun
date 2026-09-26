@@ -35,11 +35,12 @@ const ParentAdmin = () => {
   const [reviewNote, setReviewNote] = useState('')
   const [actionError, setActionError] = useState('')
 
-  const [noticeForm, setNoticeForm] = useState({ title: '', message: '', playerId: '' })
+  const [noticeForm, setNoticeForm] = useState({ title: '', message: '', parentUserId: '' })
   const [linkForm, setLinkForm] = useState({ playerId: '', parentEmail: '' })
   const [formMessage, setFormMessage] = useState('')
   const [formError, setFormError] = useState('')
 
+  const parentsQuery = useQuery({ queryKey: ['parents'], queryFn: parentApi.getParents })
   const requestsQuery = useQuery({ queryKey: ['membership-requests'], queryFn: parentApi.getRequests })
   const playersQuery = useQuery({ queryKey: ['players'], queryFn: playersApi.getAll })
   const noticesQuery = useQuery({ queryKey: ['notices'], queryFn: parentApi.getNotices })
@@ -50,6 +51,7 @@ const ParentAdmin = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['membership-requests'] })
       queryClient.invalidateQueries({ queryKey: ['players'] })
+      queryClient.invalidateQueries({ queryKey: ['parents'] })
       setRejectId(null)
       setReviewNote('')
       setActionError('')
@@ -61,7 +63,7 @@ const ParentAdmin = () => {
     mutationFn: parentApi.createNotice,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['notices'] })
-      setNoticeForm({ title: '', message: '', playerId: '' })
+      setNoticeForm({ title: '', message: '', parentUserId: '' })
       setFormError('')
       setFormMessage('Обавештење је послато родитељима.')
     },
@@ -80,6 +82,7 @@ const ParentAdmin = () => {
     mutationFn: () => parentApi.linkPlayer(linkForm.playerId, linkForm.parentEmail),
     onSuccess: (player) => {
       queryClient.invalidateQueries({ queryKey: ['players'] })
+      queryClient.invalidateQueries({ queryKey: ['parents'] })
       setLinkForm({ playerId: '', parentEmail: '' })
       setFormError('')
       setFormMessage(`${player.firstName} ${player.lastName} је повезан са родитељем.`)
@@ -90,12 +93,13 @@ const ParentAdmin = () => {
     },
   })
 
+  const parents = parentsQuery.data || []
   const requests = requestsQuery.data || []
   const players = playersQuery.data || []
   const notices = noticesQuery.data || []
   const pending = requests.filter((item) => item.status === 'PENDING')
 
-  if (requestsQuery.isLoading || playersQuery.isLoading) {
+  if (parentsQuery.isLoading || requestsQuery.isLoading || playersQuery.isLoading) {
     return (
       <Box display="flex" justifyContent="center" alignItems="center" minHeight="400px">
         <CircularProgress />
@@ -109,8 +113,7 @@ const ParentAdmin = () => {
         Родитељи
       </Typography>
       <Typography color="text.secondary" sx={{ mb: 3 }}>
-        Одобравате чланство и шаљете обавештења. Чланарине се и даље воде на страници Чланарине,
-        а родитељ види само своју децу.
+        Овде су сви родитељски налози. Уз сваког родитеља стоји његова деца, ако је повезана.
       </Typography>
 
       <Tabs
@@ -124,28 +127,60 @@ const ParentAdmin = () => {
         scrollButtons="auto"
         sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}
       >
+        <Tab label={parents.length ? `Родитељи (${parents.length})` : 'Родитељи'} />
         <Tab label={pending.length ? `Захтеви (${pending.length})` : 'Захтеви'} />
         <Tab label="Обавештења" />
         <Tab label="Повезивање" />
       </Tabs>
 
-      {actionError && tab === 0 && (
+      {actionError && tab === 1 && (
         <Alert severity="error" sx={{ mb: 2 }}>
           {actionError}
         </Alert>
       )}
-      {formError && tab !== 0 && (
+      {formError && tab > 1 && (
         <Alert severity="error" sx={{ mb: 2 }}>
           {formError}
         </Alert>
       )}
-      {formMessage && tab !== 0 && (
+      {formMessage && tab > 1 && (
         <Alert severity="success" sx={{ mb: 2 }}>
           {formMessage}
         </Alert>
       )}
 
       {tab === 0 && (
+        <Box display="flex" flexDirection="column" gap={2}>
+          {parents.length === 0 ? (
+            <Typography color="text.secondary">Нема регистрованих родитеља.</Typography>
+          ) : (
+            parents.map((parent) => (
+              <Card key={parent.id}>
+                <CardContent>
+                  <Typography variant="h6">{parent.fullName}</Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {parent.email}
+                    {parent.phone ? ` · ${parent.phone}` : ''}
+                  </Typography>
+                  <Box display="flex" gap={1} flexWrap="wrap" sx={{ mt: 1.5 }}>
+                    {parent.children.length === 0 ? (
+                      <Typography variant="body2" color="text.secondary">
+                        Нема повезане деце.
+                      </Typography>
+                    ) : (
+                      parent.children.map((child) => (
+                        <Chip key={child.id} size="small" label={`${child.firstName} ${child.lastName}`} />
+                      ))
+                    )}
+                  </Box>
+                </CardContent>
+              </Card>
+            ))
+          )}
+        </Box>
+      )}
+
+      {tab === 1 && (
         <Box display="flex" flexDirection="column" gap={2}>
           {requests.length === 0 ? (
             <Typography color="text.secondary">Нема захтева за чланство.</Typography>
@@ -202,7 +237,7 @@ const ParentAdmin = () => {
         </Box>
       )}
 
-      {tab === 1 && (
+      {tab === 2 && (
         <Grid container spacing={3}>
           <Grid item xs={12} md={5}>
             <Card>
@@ -220,7 +255,7 @@ const ParentAdmin = () => {
                     createNotice.mutate({
                       title: noticeForm.title,
                       message: noticeForm.message,
-                      playerId: noticeForm.playerId || undefined,
+                      parentUserId: noticeForm.parentUserId || undefined,
                     })
                   }}
                 >
@@ -242,13 +277,13 @@ const ParentAdmin = () => {
                     <InputLabel>Прималац</InputLabel>
                     <Select
                       label="Прималац"
-                      value={noticeForm.playerId}
-                      onChange={(event) => setNoticeForm({ ...noticeForm, playerId: event.target.value })}
+                      value={noticeForm.parentUserId}
+                      onChange={(event) => setNoticeForm({ ...noticeForm, parentUserId: event.target.value })}
                     >
                       <MenuItem value="">Сви родитељи</MenuItem>
-                      {players.map((player) => (
-                        <MenuItem key={player.id} value={player.id}>
-                          Родитељ: {player.firstName} {player.lastName}
+                      {parents.map((parent) => (
+                        <MenuItem key={parent.id} value={parent.id}>
+                          {parent.fullName}
                         </MenuItem>
                       ))}
                     </Select>
@@ -272,7 +307,7 @@ const ParentAdmin = () => {
                         <Box>
                           <Typography fontWeight={700}>{notice.title}</Typography>
                           <Typography variant="body2" color="text.secondary">
-                            {notice.playerName || 'Сви родитељи'} · {formatDate(notice.createdAt)}
+                            {notice.parentName || notice.playerName || 'Сви родитељи'} · {formatDate(notice.createdAt)}
                           </Typography>
                           <Typography sx={{ mt: 1, whiteSpace: 'pre-wrap' }}>{notice.message}</Typography>
                         </Box>
@@ -289,7 +324,7 @@ const ParentAdmin = () => {
         </Grid>
       )}
 
-      {tab === 2 && (
+      {tab === 3 && (
         <Card sx={{ maxWidth: 560 }}>
           <CardContent>
             <Typography variant="h6" gutterBottom>

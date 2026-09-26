@@ -2,15 +2,22 @@ import apiClient from './client'
 import {
   CoachNoticeRequest,
   CoachNoticeResponse,
+  DevelopmentResponse,
   MembershipRequestCreate,
   MembershipRequestResponse,
   MembershipRequestStatus,
+  ParentAccountResponse,
   PlayerResponse,
   ProgressRequest,
   ProgressResponse,
 } from '../types'
 
 export const parentApi = {
+  getParents: async (): Promise<ParentAccountResponse[]> => {
+    const response = await apiClient.get<ParentAccountResponse[]>('/api/parents')
+    return response.data
+  },
+
   getChildren: async (): Promise<PlayerResponse[]> => {
     const response = await apiClient.get<PlayerResponse[]>('/api/parent/children')
     return response.data
@@ -40,6 +47,11 @@ export const parentApi = {
 
   getProgress: async (): Promise<ProgressResponse[]> => {
     const response = await apiClient.get<ProgressResponse[]>('/api/progress')
+    return response.data
+  },
+
+  getDevelopment: async (): Promise<DevelopmentResponse[]> => {
+    const response = await apiClient.get<DevelopmentResponse[]>('/api/development')
     return response.data
   },
 

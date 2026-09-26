@@ -161,7 +161,8 @@ export function serializeProgress(
 
 export function serializeNotice(
   doc: Record<string, unknown> & { _id: unknown },
-  playerName?: string
+  playerName?: string,
+  parentName?: string
 ) {
   return {
     id: String(doc._id),
@@ -169,6 +170,8 @@ export function serializeNotice(
     message: String(doc.message ?? ''),
     playerId: doc.playerId ? String(doc.playerId) : undefined,
     playerName,
+    parentUserId: doc.parentUserId ? String(doc.parentUserId) : undefined,
+    parentName,
     authorName: doc.authorName ? String(doc.authorName) : undefined,
     createdAt: toIso(doc.createdAt),
   }

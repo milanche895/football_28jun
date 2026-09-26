@@ -4,6 +4,7 @@ import { badRequest, forbidden, isCoachOrAdmin, requireUser } from '@/lib/auth'
 import { isAgeGroup, parseSquad, playerNameMap, playersExist } from '@/lib/coach'
 import { playerIdsForParent } from '@/lib/parent'
 import { serializeTournament } from '@/lib/serialize'
+import { notifyParentsAboutTournament } from '@/lib/tournamentNotice'
 
 export const runtime = 'nodejs'
 
@@ -72,6 +73,20 @@ export async function POST(request: Request) {
     updatedAt: now,
   }
   const inserted = await db.collection('tournaments').insertOne(doc)
+  try {
+    await notifyParentsAboutTournament({
+      squad,
+      name,
+      date,
+      location: location || null,
+      note: note || null,
+      authorId: user.id,
+      authorName: user.fullName,
+    })
+  } catch (error) {
+    await db.collection('tournaments').deleteOne({ _id: inserted.insertedId })
+    throw error
+  }
   const names = await playerNameMap()
   return NextResponse.json(serializeTournament({ ...doc, _id: inserted.insertedId }, names), { status: 201 })
 }

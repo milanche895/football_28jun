@@ -33,8 +33,6 @@ import { coachApi } from '../api/coach'
 import { useAuth } from '../contexts/AuthContext'
 import {
   AGE_GROUPS,
-  ATTENDANCE_STATUSES,
-  AttendanceStatus,
   DEVELOPMENT_CORNERS,
   DEVELOPMENT_SKILLS,
   PLAYER_POSITIONS,
@@ -45,8 +43,6 @@ import {
 } from '../types'
 import {
   ageGroupLabel,
-  attendanceLabel,
-  attendanceRate,
   cornerAverage,
   footLabel,
   formatDate,
@@ -78,11 +74,6 @@ const CoachPortal = () => {
   const [profile, setProfile] = useState({ position: '', ageGroup: '', preferredFoot: '', jerseyNumber: '' })
   const [profileError, setProfileError] = useState('')
 
-  const [sessionId, setSessionId] = useState('')
-  const [sessionForm, setSessionForm] = useState({ date: today(), title: '', ageGroup: '', notes: '' })
-  const [attendance, setAttendance] = useState<Record<string, AttendanceStatus>>({})
-  const [sessionError, setSessionError] = useState('')
-
   const [reportForm, setReportForm] = useState({
     playerId: '',
     date: today(),
@@ -112,7 +103,6 @@ const CoachPortal = () => {
   const [coachSuccess, setCoachSuccess] = useState('')
 
   const playersQuery = useQuery({ queryKey: ['players'], queryFn: playersApi.getAll })
-  const trainingsQuery = useQuery({ queryKey: ['trainings'], queryFn: coachApi.getTrainings })
   const developmentQuery = useQuery({ queryKey: ['development'], queryFn: coachApi.getDevelopment })
   const tournamentsQuery = useQuery({ queryKey: ['tournaments'], queryFn: coachApi.getTournaments })
   const noticesQuery = useQuery({ queryKey: ['notices'], queryFn: parentApi.getNotices })
@@ -123,7 +113,6 @@ const CoachPortal = () => {
   })
 
   const players = playersQuery.data || []
-  const trainings = trainingsQuery.data || []
   const reports = developmentQuery.data || []
   const tournaments = tournamentsQuery.data || []
   const notices = noticesQuery.data || []
@@ -144,27 +133,6 @@ const CoachPortal = () => {
       setProfileError('')
     },
     onError: (error: unknown) => setProfileError(messageFromError(error, 'Подаци играча нису сачувани.')),
-  })
-
-  const saveTraining = useMutation({
-    mutationFn: () => {
-      const roster = trainingRoster.map((player) => ({
-        playerId: player.id,
-        status: attendance[player.id] || 'PRISUTAN',
-      }))
-      const payload = { ...sessionForm, ageGroup: sessionForm.ageGroup || undefined, attendance: roster }
-      return sessionId ? coachApi.updateTraining(sessionId, payload) : coachApi.createTraining(payload)
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['trainings'] })
-      resetTraining()
-    },
-    onError: (error: unknown) => setSessionError(messageFromError(error, 'Тренинг није сачуван.')),
-  })
-
-  const deleteTraining = useMutation({
-    mutationFn: coachApi.deleteTraining,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['trainings'] }),
   })
 
   const saveReport = useMutation({
@@ -196,6 +164,7 @@ const CoachPortal = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tournaments'] })
+      if (!tournamentId) queryClient.invalidateQueries({ queryKey: ['notices'] })
       resetTournament()
     },
     onError: (error: unknown) => setTournamentError(messageFromError(error, 'Турнир није сачуван.')),
@@ -240,15 +209,6 @@ const CoachPortal = () => {
     },
   })
 
-  const trainingRoster = useMemo(() => {
-    return players.filter((player) => {
-      if (sessionId && attendance[player.id]) return true
-      if (!player.isActive) return false
-      if (sessionForm.ageGroup && player.ageGroup !== sessionForm.ageGroup) return false
-      return true
-    })
-  }, [players, sessionId, attendance, sessionForm.ageGroup])
-
   const tournamentRoster = useMemo(() => {
     return activePlayers.filter((player) => !tournamentForm.ageGroup || player.ageGroup === tournamentForm.ageGroup)
   }, [activePlayers, tournamentForm.ageGroup])
@@ -261,13 +221,6 @@ const CoachPortal = () => {
       return `${player.firstName} ${player.lastName}`.toLowerCase().includes(query)
     })
   }, [players, search, groupFilter])
-
-  const resetTraining = () => {
-    setSessionId('')
-    setSessionForm({ date: today(), title: '', ageGroup: '', notes: '' })
-    setAttendance({})
-    setSessionError('')
-  }
 
   const resetTournament = () => {
     setTournamentId('')
@@ -289,10 +242,7 @@ const CoachPortal = () => {
     })
   }
 
-  const playerAttendance = (playerId: string) =>
-    trainings.flatMap((session) => session.attendance.filter((entry) => entry.playerId === playerId))
-
-  if (playersQuery.isLoading || trainingsQuery.isLoading || developmentQuery.isLoading) {
+  if (playersQuery.isLoading || developmentQuery.isLoading) {
     return (
       <Box display="flex" justifyContent="center" alignItems="center" minHeight="400px">
         <CircularProgress />
@@ -306,8 +256,8 @@ const CoachPortal = () => {
         Тренер
       </Typography>
       <Typography color="text.secondary" sx={{ mb: 3 }}>
-        Пратите играче као у фудбалској школи: присуство на тренингу, позицију, узраст и процену по четири угла
-        развоја — техника, физичка припрема, тактика и карактер. Одавде бирате састав за турнир и јављате родитељима.
+        Пратите играче: позицију, узраст и процену по четири угла развоја — техника, физичка припрема, тактика и
+        карактер. Одавде бирате састав за турнир и јављате родитељима.
       </Typography>
 
       <Tabs
@@ -318,7 +268,6 @@ const CoachPortal = () => {
         sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}
       >
         <Tab label="Играчи" />
-        <Tab label="Тренинзи" />
         <Tab label="Напредак" />
         <Tab label="Турнири" />
         <Tab label="Обавештења" />
@@ -356,7 +305,6 @@ const CoachPortal = () => {
           ) : (
             <Grid container spacing={2}>
               {visiblePlayers.map((player) => {
-                const rate = attendanceRate(playerAttendance(player.id))
                 const latest = reports.find((report) => report.playerId === player.id)
                 return (
                   <Grid item xs={12} md={6} key={player.id}>
@@ -377,9 +325,6 @@ const CoachPortal = () => {
                           {player.position || 'Позиција није одређена'}
                           {player.ageGroup ? ` · ${ageGroupLabel(player.ageGroup)}` : ''}
                           {player.preferredFoot ? ` · ${footLabel(player.preferredFoot)} нога` : ''}
-                        </Typography>
-                        <Typography variant="body2" sx={{ mt: 1 }}>
-                          Присуство: {rate == null ? 'још нема тренинга' : `${rate}%`}
                         </Typography>
                         {latest && (
                           <Box display="flex" gap={1} flexWrap="wrap" sx={{ mt: 1 }}>
@@ -407,179 +352,6 @@ const CoachPortal = () => {
       )}
 
       {tab === 1 && (
-        <Grid container spacing={3}>
-          <Grid item xs={12} md={5}>
-            <Card>
-              <CardContent>
-                <Typography variant="h6" gutterBottom>
-                  {sessionId ? 'Измена тренинга' : 'Нови тренинг'}
-                </Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                  Већина деце је присутна. Промените статус само тамо где треба: оправдан, неоправдан или повређен.
-                </Typography>
-                {sessionError && (
-                  <Alert severity="error" sx={{ mb: 2 }}>
-                    {sessionError}
-                  </Alert>
-                )}
-                <Box
-                  component="form"
-                  display="flex"
-                  flexDirection="column"
-                  gap={2}
-                  onSubmit={(event) => {
-                    event.preventDefault()
-                    setSessionError('')
-                    saveTraining.mutate()
-                  }}
-                >
-                  <TextField
-                    label="Датум"
-                    type="date"
-                    value={sessionForm.date}
-                    onChange={(event) => setSessionForm({ ...sessionForm, date: event.target.value })}
-                    required
-                    InputLabelProps={{ shrink: true }}
-                  />
-                  <TextField
-                    label="Фокус тренинга"
-                    placeholder="Додавање и пријем лопте"
-                    value={sessionForm.title}
-                    onChange={(event) => setSessionForm({ ...sessionForm, title: event.target.value })}
-                    required
-                  />
-                  <FormControl>
-                    <InputLabel>Узраст</InputLabel>
-                    <Select
-                      label="Узраст"
-                      value={sessionForm.ageGroup}
-                      onChange={(event) => setSessionForm({ ...sessionForm, ageGroup: event.target.value })}
-                    >
-                      <MenuItem value="">Сви активни</MenuItem>
-                      {AGE_GROUPS.map((group) => (
-                        <MenuItem key={group.value} value={group.value}>
-                          {group.label}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
-                  <TextField
-                    label="Белешка"
-                    value={sessionForm.notes}
-                    onChange={(event) => setSessionForm({ ...sessionForm, notes: event.target.value })}
-                    multiline
-                    minRows={2}
-                  />
-                  {trainingRoster.length === 0 ? (
-                    <Typography color="text.secondary">Нема играча за овај узраст.</Typography>
-                  ) : (
-                    trainingRoster.map((player) => (
-                      <Box key={player.id} display="flex" justifyContent="space-between" gap={1} alignItems="center">
-                        <Typography variant="body2">
-                          {player.firstName} {player.lastName}
-                        </Typography>
-                        <FormControl size="small" sx={{ minWidth: 150 }}>
-                          <Select
-                            value={attendance[player.id] || 'PRISUTAN'}
-                            onChange={(event) =>
-                              setAttendance({
-                                ...attendance,
-                                [player.id]: event.target.value as AttendanceStatus,
-                              })
-                            }
-                          >
-                            {ATTENDANCE_STATUSES.map((status) => (
-                              <MenuItem key={status.value} value={status.value}>
-                                {status.label}
-                              </MenuItem>
-                            ))}
-                          </Select>
-                        </FormControl>
-                      </Box>
-                    ))
-                  )}
-                  <Box display="flex" gap={1}>
-                    <Button type="submit" variant="contained" disabled={saveTraining.isPending || trainingRoster.length === 0}>
-                      Сачувај тренинг
-                    </Button>
-                    {sessionId && (
-                      <Button onClick={resetTraining}>Откажи</Button>
-                    )}
-                  </Box>
-                </Box>
-              </CardContent>
-            </Card>
-          </Grid>
-          <Grid item xs={12} md={7}>
-            {trainings.length === 0 ? (
-              <Typography color="text.secondary">Још нема унетих тренинга.</Typography>
-            ) : (
-              <Box display="flex" flexDirection="column" gap={1.5}>
-                {trainings.map((session) => {
-                  const present = session.attendance.filter((entry) => entry.status === 'PRISUTAN').length
-                  return (
-                    <Card key={session.id}>
-                      <CardContent>
-                        <Typography fontWeight={700}>{session.title}</Typography>
-                        <Typography variant="body2" color="text.secondary">
-                          {formatDate(session.date)}
-                          {session.ageGroup ? ` · ${ageGroupLabel(session.ageGroup)}` : ''}
-                          {` · ${present}/${session.attendance.length} присутних`}
-                        </Typography>
-                        {session.notes && <Typography variant="body2" sx={{ mt: 1 }}>{session.notes}</Typography>}
-                        <Box display="flex" gap={0.5} flexWrap="wrap" sx={{ mt: 1 }}>
-                          {session.attendance
-                            .filter((entry) => entry.status !== 'PRISUTAN')
-                            .map((entry) => (
-                              <Chip
-                                key={entry.playerId}
-                                size="small"
-                                label={`${entry.playerName || 'Играч'}: ${attendanceLabel(entry.status)}`}
-                              />
-                            ))}
-                        </Box>
-                        <Box display="flex" gap={1} sx={{ mt: 1 }}>
-                          <Button
-                            size="small"
-                            onClick={() => {
-                              setSessionId(session.id)
-                              setSessionForm({
-                                date: session.date,
-                                title: session.title,
-                                ageGroup: session.ageGroup || '',
-                                notes: session.notes || '',
-                              })
-                              setAttendance(
-                                Object.fromEntries(
-                                  session.attendance.map((entry) => [entry.playerId, entry.status as AttendanceStatus])
-                                )
-                              )
-                              setSessionError('')
-                            }}
-                          >
-                            Измени
-                          </Button>
-                          <Button
-                            size="small"
-                            color="error"
-                            onClick={() => {
-                              if (window.confirm('Обрисати овај тренинг?')) deleteTraining.mutate(session.id)
-                            }}
-                          >
-                            Обриши
-                          </Button>
-                        </Box>
-                      </CardContent>
-                    </Card>
-                  )
-                })}
-              </Box>
-            )}
-          </Grid>
-        </Grid>
-      )}
-
-      {tab === 2 && (
         <Grid container spacing={3}>
           <Grid item xs={12} md={5}>
             <Card>
@@ -729,7 +501,7 @@ const CoachPortal = () => {
         </Grid>
       )}
 
-      {tab === 3 && (
+      {tab === 2 && (
         <Grid container spacing={3}>
           <Grid item xs={12} md={5}>
             <Card>
@@ -824,6 +596,11 @@ const CoachPortal = () => {
                       </FormControl>
                     </Box>
                   ))}
+                  {!tournamentId && (
+                    <Typography variant="body2" color="text.secondary">
+                      Кад сачувате турнир, родитељи изабране деце добијају обавештење.
+                    </Typography>
+                  )}
                   <Box display="flex" gap={1}>
                     <Button type="submit" variant="contained" disabled={saveTournament.isPending}>
                       Сачувај састав
@@ -902,7 +679,7 @@ const CoachPortal = () => {
         </Grid>
       )}
 
-      {tab === 4 && (
+      {tab === 3 && (
         <Grid container spacing={3}>
           <Grid item xs={12} md={5}>
             <Card>
@@ -991,9 +768,9 @@ const CoachPortal = () => {
         </Grid>
       )}
 
-      {tab === 5 && <ScheduleEditor />}
+      {tab === 4 && <ScheduleEditor />}
 
-      {tab === 6 && isAdmin && (
+      {tab === 5 && isAdmin && (
         <Grid container spacing={3}>
           <Grid item xs={12} md={5}>
             <Card>
