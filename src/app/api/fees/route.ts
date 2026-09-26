@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getDb } from '@/lib/mongodb'
-import { requireUser, badRequest, notFound } from '@/lib/auth'
+import { requireUser, requireAdmin, badRequest, notFound, forbidden } from '@/lib/auth'
+import { playerIdsForParent } from '@/lib/parent'
 import { serializeFee, toIdFilter } from '@/lib/serialize'
 
 export const runtime = 'nodejs'
@@ -12,16 +13,28 @@ async function playerName(db: Awaited<ReturnType<typeof getDb>>, playerId: strin
 }
 
 export async function GET(request: NextRequest) {
-  const { error } = await requireUser(request)
-  if (error) return error
+  const { user, error } = await requireUser(request)
+  if (error || !user) return error
+  if (user.role !== 'ADMIN' && user.role !== 'PARENT') {
+    return forbidden('Немате увид у чланарине')
+  }
 
   const playerId = request.nextUrl.searchParams.get('playerId')
   const month = request.nextUrl.searchParams.get('month')
   const db = await getDb()
 
-  const filter: Record<string, string> = {}
-  if (playerId) filter.playerId = playerId
+  const filter: Record<string, unknown> = {}
   if (month) filter.month = month
+
+  if (user.role === 'PARENT') {
+    const ids = await playerIdsForParent(user.id)
+    if (playerId && !ids.includes(playerId)) {
+      return forbidden('Немате увид у чланарину овог детета')
+    }
+    filter.playerId = playerId || { $in: ids }
+  } else if (playerId) {
+    filter.playerId = playerId
+  }
 
   const fees = await db.collection('membership_fees').find(filter).toArray()
   const serialized = await Promise.all(
@@ -36,7 +49,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: Request) {
-  const { error } = await requireUser(request)
+  const { error } = await requireAdmin(request)
   if (error) return error
 
   const body = await request.json()
@@ -53,7 +66,7 @@ export async function POST(request: Request) {
     month: String(body.month),
   })
   if (existing) {
-    return badRequest('Fee already exists for this player and month')
+    return badRequest('Чланарина за овог играча и месец већ постоји')
   }
 
   const now = new Date()

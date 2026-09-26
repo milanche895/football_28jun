@@ -1,5 +1,6 @@
 import jwt, { type SignOptions } from 'jsonwebtoken'
 import { NextResponse } from 'next/server'
+import { canManageTraining, isStaffRole } from './roles'
 import { getDb } from './mongodb'
 import { serializeUser } from './serialize'
 
@@ -11,6 +12,7 @@ export type AuthUser = {
   email: string
   fullName: string
   role: string
+  phone?: string
 }
 
 export function signToken(email: string, role: string) {
@@ -28,7 +30,7 @@ export async function getAuthUser(request: Request): Promise<AuthUser | null> {
     const payload = jwt.verify(token, secret) as { sub: string; role?: string }
     const db = await getDb()
     const user = await db.collection('users').findOne({ email: payload.sub })
-    if (!user) return null
+    if (!user || user.active === false) return null
     return serializeUser(user as Record<string, unknown> & { _id: unknown })
   } catch {
     return null
@@ -47,8 +49,43 @@ export function notFound(message: string) {
   return NextResponse.json({ message, error: 'Not Found', status: 404 }, { status: 404 })
 }
 
+export function forbidden(message = 'Немате дозволу за ову радњу') {
+  return NextResponse.json({ message, error: 'Forbidden', status: 403 }, { status: 403 })
+}
+
 export async function requireUser(request: Request) {
   const user = await getAuthUser(request)
   if (!user) return { user: null, error: unauthorized() }
   return { user, error: null }
+}
+
+export async function requireAdmin(request: Request) {
+  const result = await requireUser(request)
+  if (result.error || !result.user) return { user: null, error: result.error }
+  if (result.user.role !== 'ADMIN') {
+    return { user: null, error: forbidden('Само администратор може да изврши ову радњу') }
+  }
+  return { user: result.user, error: null }
+}
+
+export async function requireCoach(request: Request) {
+  const result = await requireUser(request)
+  if (result.error || !result.user) return { user: null, error: result.error }
+  if (!canManageTraining(result.user.role)) {
+    return { user: null, error: forbidden('Само тренер може да изврши ову радњу') }
+  }
+  return { user: result.user, error: null }
+}
+
+export async function requireClubMember(request: Request) {
+  const result = await requireUser(request)
+  if (result.error || !result.user) return { user: null, error: result.error }
+  if (result.user.role !== 'ADMIN' && !isStaffRole(result.user.role)) {
+    return { user: null, error: forbidden('Само особље школе може да види структуру') }
+  }
+  return { user: result.user, error: null }
+}
+
+export function isCoachOrAdmin(role?: string | null) {
+  return canManageTraining(role)
 }

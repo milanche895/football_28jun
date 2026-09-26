@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getDb } from '@/lib/mongodb'
-import { requireUser, badRequest } from '@/lib/auth'
+import { requireAdmin, badRequest } from '@/lib/auth'
 
 export const runtime = 'nodejs'
 
 export async function GET(request: NextRequest) {
-  const { error } = await requireUser(request)
+  const { error } = await requireAdmin(request)
   if (error) return error
 
   const month = request.nextUrl.searchParams.get('month')

@@ -129,7 +129,7 @@ const NewsAdmin = () => {
   }
 
   const handleDelete = (id: string) => {
-    if (window.confirm('Are you sure you want to delete this news item?')) {
+    if (window.confirm('Да ли сте сигурни да желите да обришете ову вест?')) {
       deleteMutation.mutate(id)
     }
   }
@@ -153,7 +153,7 @@ const NewsAdmin = () => {
         gap={{ xs: 2, sm: 0 }}
       >
         <Typography variant="h4" component="h1" sx={{ fontSize: { xs: '1.5rem', sm: '2rem' } }}>
-          News Management
+          Управљање новостима
         </Typography>
         <Button 
           variant="contained" 
@@ -161,12 +161,12 @@ const NewsAdmin = () => {
           onClick={() => handleOpen()}
           sx={{ width: { xs: '100%', sm: 'auto' } }}
         >
-          Add News
+          Додај вест
         </Button>
       </Box>
 
       {!news || news.length === 0 ? (
-        <Typography color="text.secondary">No news items</Typography>
+        <Typography color="text.secondary">Нема вести</Typography>
       ) : (
         <Grid container spacing={3}>
           {news.map((item) => (
@@ -192,7 +192,7 @@ const NewsAdmin = () => {
                     )}
                   </Box>
                   <Typography variant="body2" color="text.secondary" gutterBottom>
-                    {format(new Date(item.createdAt), 'MMMM dd, yyyy')}
+                    {format(new Date(item.createdAt), 'dd.MM.yyyy')}
                   </Typography>
                   <Typography variant="body2" sx={{ mt: 1, mb: 2 }}>
                     {item.content.length > 150
@@ -226,11 +226,11 @@ const NewsAdmin = () => {
         fullScreen={isMobile}
       >
         <form onSubmit={handleSubmit}>
-          <DialogTitle>{editingNews ? 'Edit News' : 'Add News'}</DialogTitle>
+          <DialogTitle>{editingNews ? 'Измени вест' : 'Додај вест'}</DialogTitle>
           <DialogContent>
             {(createMutation.isError || updateMutation.isError) && (
               <Alert severity="error" sx={{ mb: 2 }}>
-                An error occurred
+                Дошло је до грешке
               </Alert>
             )}
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
@@ -271,9 +271,9 @@ const NewsAdmin = () => {
             </Box>
           </DialogContent>
           <DialogActions>
-            <Button onClick={handleClose}>Cancel</Button>
+            <Button onClick={handleClose}>Откажи</Button>
             <Button type="submit" variant="contained" disabled={createMutation.isPending || updateMutation.isPending}>
-              {editingNews ? 'Update' : 'Create'}
+              {editingNews ? 'Сачувај' : 'Креирај'}
             </Button>
           </DialogActions>
         </form>

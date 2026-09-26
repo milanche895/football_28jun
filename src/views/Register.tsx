@@ -13,12 +13,14 @@ import {
 } from '@mui/material'
 import { useAuth } from '../contexts/AuthContext'
 import { authApi } from '../api/auth'
+import { messageFromError } from '../lib/format'
 
 const Register = () => {
   const router = useRouter()
   const { login } = useAuth()
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
+  const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState('')
@@ -29,25 +31,28 @@ const Register = () => {
     setError('')
 
     if (password !== confirmPassword) {
-      setError('Passwords do not match')
+      setError('Лозинке се не поклапају')
       return
     }
 
     if (password.length < 6) {
-      setError('Password must be at least 6 characters')
+      setError('Лозинка мора имати најмање 6 карактера')
       return
     }
 
     setLoading(true)
 
     try {
-      const response = await authApi.register({ email, password, fullName })
-      // Fetch full user data to get ID
-      const userData = await authApi.getCurrentUser()
-      login(response.token, userData)
-      router.push('/dashboard')
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Registration failed. Please try again.')
+      const response = await authApi.register({ email, password, fullName, phone })
+      login(response.token, {
+        id: response.id,
+        email: response.email,
+        fullName: response.fullName,
+        role: response.role,
+      })
+      router.push('/roditelj')
+    } catch (err: unknown) {
+      setError(messageFromError(err, 'Регистрација није успела. Покушајте поново.'))
     } finally {
       setLoading(false)
     }
@@ -63,7 +68,10 @@ const Register = () => {
           align="center"
           sx={{ fontSize: { xs: '1.75rem', sm: '2.125rem' } }}
         >
-          Register
+          Регистрација родитеља
+        </Typography>
+        <Typography color="text.secondary" align="center" sx={{ mb: 2 }}>
+          Направите налог да пријавите децу, пратите напредак, чланарине и обавештења тренера.
         </Typography>
         {error && (
           <Alert severity="error" sx={{ mb: 2 }}>
@@ -73,7 +81,7 @@ const Register = () => {
         <Box component="form" onSubmit={handleSubmit}>
           <TextField
             fullWidth
-            label="Full Name"
+            label="Име и презиме"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             required
@@ -82,7 +90,7 @@ const Register = () => {
           />
           <TextField
             fullWidth
-            label="Email"
+            label="Имејл"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -92,18 +100,26 @@ const Register = () => {
           />
           <TextField
             fullWidth
-            label="Password"
+            label="Телефон"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            margin="normal"
+            autoComplete="tel"
+          />
+          <TextField
+            fullWidth
+            label="Лозинка"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
             margin="normal"
             autoComplete="new-password"
-            helperText="Minimum 6 characters"
+            helperText="Најмање 6 карактера"
           />
           <TextField
             fullWidth
-            label="Confirm Password"
+            label="Потврда лозинке"
             type="password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
@@ -118,7 +134,10 @@ const Register = () => {
             sx={{ mt: 3, mb: 2 }}
             disabled={loading}
           >
-            {loading ? 'Registering...' : 'Register'}
+            {loading ? 'Регистрација...' : 'Региструј се'}
+          </Button>
+          <Button fullWidth onClick={() => router.push('/login')}>
+            Већ имате налог? Пријавите се
           </Button>
         </Box>
       </Paper>

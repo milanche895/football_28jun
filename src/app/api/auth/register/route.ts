@@ -10,18 +10,19 @@ export async function POST(request: Request) {
   const email = String(body.email || '').trim()
   const password = String(body.password || '')
   const fullName = String(body.fullName || '').trim()
+  const phone = String(body.phone || '').trim()
 
   if (!email || !password || !fullName) {
-    return badRequest('Email, password and full name are required')
+    return badRequest('Имејл, лозинка и име и презиме су обавезни')
   }
   if (password.length < 6) {
-    return badRequest('Password must be at least 6 characters')
+    return badRequest('Лозинка мора имати најмање 6 карактера')
   }
 
   const db = await getDb()
   const existing = await db.collection('users').findOne({ email })
   if (existing) {
-    return badRequest('Email already exists')
+    return badRequest('Овај имејл је већ регистрован')
   }
 
   const now = new Date()
@@ -29,7 +30,8 @@ export async function POST(request: Request) {
     email,
     password: await bcrypt.hash(password, 10),
     fullName,
-    role: 'ADMIN',
+    phone: phone || null,
+    role: 'PARENT',
     createdAt: now,
   })
 
@@ -37,7 +39,8 @@ export async function POST(request: Request) {
     id: result.insertedId.toString(),
     email,
     fullName,
-    role: 'ADMIN',
+    phone: phone || undefined,
+    role: 'PARENT',
   }
 
   return NextResponse.json({

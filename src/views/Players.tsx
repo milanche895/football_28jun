@@ -132,7 +132,7 @@ const Players = () => {
   }
 
   const handleDelete = (id: string) => {
-    if (window.confirm('Are you sure you want to delete this player?')) {
+    if (window.confirm('Да ли сте сигурни да желите да обришете овог играча?')) {
       deleteMutation.mutate(id)
     }
   }
@@ -156,7 +156,7 @@ const Players = () => {
         gap={{ xs: 2, sm: 0 }}
       >
         <Typography variant="h4" component="h1" sx={{ fontSize: { xs: '1.5rem', sm: '2rem' } }}>
-          Players
+          Играчи
         </Typography>
         <Button 
           variant="contained" 
@@ -164,7 +164,7 @@ const Players = () => {
           onClick={() => handleOpen()}
           sx={{ width: { xs: '100%', sm: 'auto' } }}
         >
-          Add Player
+          Додај играча
         </Button>
       </Box>
 
@@ -181,20 +181,20 @@ const Players = () => {
                           {player.firstName} {player.lastName}
                         </Typography>
                         <Typography variant="body2" color="text.secondary">
-                          {format(new Date(player.dateOfBirth), 'MMM dd, yyyy')}
+                          {format(new Date(player.dateOfBirth), 'dd.MM.yyyy')}
                         </Typography>
                       </Box>
                       <Chip
-                        label={player.isActive ? 'Active' : 'Inactive'}
+                        label={player.isActive ? 'Активан' : 'Неактиван'}
                         color={player.isActive ? 'success' : 'default'}
                         size="small"
                       />
                     </Box>
                     <Box mb={2}>
-                      <Typography variant="body2"><strong>Position:</strong> {player.position || '-'}</Typography>
-                      <Typography variant="body2"><strong>Phone:</strong> {player.phone || '-'}</Typography>
+                      <Typography variant="body2"><strong>Позиција:</strong> {player.position || '-'}</Typography>
+                      <Typography variant="body2"><strong>Телефон:</strong> {player.phone || '-'}</Typography>
                       <Typography variant="body2">
-                        <strong>Join Date:</strong> {format(new Date(player.joinDate), 'MMM dd, yyyy')}
+                        <strong>Датум приступања:</strong> {format(new Date(player.joinDate), 'dd.MM.yyyy')}
                       </Typography>
                     </Box>
                     <Box display="flex" gap={1}>
@@ -216,7 +216,7 @@ const Players = () => {
           ) : (
             <Grid item xs={12}>
               <Typography textAlign="center" color="text.secondary" py={4}>
-                No players found
+                Нема играча
               </Typography>
             </Grid>
           )}
@@ -226,13 +226,13 @@ const Players = () => {
           <Table>
             <TableHead>
               <TableRow>
-                <TableCell>Name</TableCell>
-                <TableCell>Date of Birth</TableCell>
-                <TableCell>Position</TableCell>
-                <TableCell>Phone</TableCell>
-                <TableCell>Join Date</TableCell>
-                <TableCell>Status</TableCell>
-                <TableCell>Actions</TableCell>
+                <TableCell>Име</TableCell>
+                <TableCell>Датум рођења</TableCell>
+                <TableCell>Позиција</TableCell>
+                <TableCell>Телефон</TableCell>
+                <TableCell>Датум приступања</TableCell>
+                <TableCell>Статус</TableCell>
+                <TableCell>Акције</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -243,16 +243,16 @@ const Players = () => {
                       {player.firstName} {player.lastName}
                     </TableCell>
                     <TableCell>
-                      {format(new Date(player.dateOfBirth), 'MMM dd, yyyy')}
+                      {format(new Date(player.dateOfBirth), 'dd.MM.yyyy')}
                     </TableCell>
                     <TableCell>{player.position || '-'}</TableCell>
                     <TableCell>{player.phone || '-'}</TableCell>
                     <TableCell>
-                      {format(new Date(player.joinDate), 'MMM dd, yyyy')}
+                      {format(new Date(player.joinDate), 'dd.MM.yyyy')}
                     </TableCell>
                     <TableCell>
                       <Chip
-                        label={player.isActive ? 'Active' : 'Inactive'}
+                        label={player.isActive ? 'Активан' : 'Неактиван'}
                         color={player.isActive ? 'success' : 'default'}
                         size="small"
                       />
@@ -274,7 +274,7 @@ const Players = () => {
               ) : (
                 <TableRow>
                   <TableCell colSpan={7} align="center">
-                    No players found
+                    Нема играча
                   </TableCell>
                 </TableRow>
               )}
@@ -291,32 +291,32 @@ const Players = () => {
         fullScreen={isMobile}
       >
         <form onSubmit={handleSubmit}>
-          <DialogTitle>{editingPlayer ? 'Edit Player' : 'Add Player'}</DialogTitle>
+          <DialogTitle>{editingPlayer ? 'Измени играча' : 'Додај играча'}</DialogTitle>
           <DialogContent>
             {(createMutation.isError || updateMutation.isError) && (
               <Alert severity="error" sx={{ mb: 2 }}>
                 {createMutation.error || updateMutation.error
-                  ? 'An error occurred'
+                  ? 'Дошло је до грешке'
                   : ''}
               </Alert>
             )}
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
               <TextField
-                label="First Name"
+                label="Име"
                 value={formData.firstName}
                 onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
                 required
                 fullWidth
               />
               <TextField
-                label="Last Name"
+                label="Презиме"
                 value={formData.lastName}
                 onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
                 required
                 fullWidth
               />
               <TextField
-                label="Date of Birth"
+                label="Датум рођења"
                 type="date"
                 value={formData.dateOfBirth}
                 onChange={(e) => setFormData({ ...formData, dateOfBirth: e.target.value })}
@@ -325,32 +325,32 @@ const Players = () => {
                 InputLabelProps={{ shrink: true }}
               />
               <TextField
-                label="Position"
+                label="Позиција"
                 value={formData.position}
                 onChange={(e) => setFormData({ ...formData, position: e.target.value })}
                 fullWidth
               />
               <TextField
-                label="Parent Name"
+                label="Име родитеља"
                 value={formData.parentName}
                 onChange={(e) => setFormData({ ...formData, parentName: e.target.value })}
                 fullWidth
               />
               <TextField
-                label="Phone"
+                label="Телефон"
                 value={formData.phone}
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                 fullWidth
               />
               <TextField
-                label="Email"
+                label="Имејл"
                 type="email"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 fullWidth
               />
               <TextField
-                label="Join Date"
+                label="Датум приступања"
                 type="date"
                 value={formData.joinDate}
                 onChange={(e) => setFormData({ ...formData, joinDate: e.target.value })}
@@ -364,10 +364,10 @@ const Players = () => {
                     onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
                   />
                 }
-                label="Active"
+                label="Активан"
               />
               <TextField
-                label="Notes"
+                label="Напомена"
                 value={formData.notes}
                 onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                 multiline
@@ -377,9 +377,9 @@ const Players = () => {
             </Box>
           </DialogContent>
           <DialogActions>
-            <Button onClick={handleClose}>Cancel</Button>
+            <Button onClick={handleClose}>Откажи</Button>
             <Button type="submit" variant="contained" disabled={createMutation.isPending || updateMutation.isPending}>
-              {editingPlayer ? 'Update' : 'Create'}
+              {editingPlayer ? 'Сачувај' : 'Креирај'}
             </Button>
           </DialogActions>
         </form>

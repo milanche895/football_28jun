@@ -1,16 +1,24 @@
 import { NextResponse } from 'next/server'
 import { getDb } from '@/lib/mongodb'
-import { requireUser } from '@/lib/auth'
+import { forbidden, requireUser } from '@/lib/auth'
+import { playerIdsForParent } from '@/lib/parent'
 import { serializeFee, toIdFilter } from '@/lib/serialize'
 
 export const runtime = 'nodejs'
 
 export async function GET(request: Request) {
-  const { error } = await requireUser(request)
-  if (error) return error
+  const { user, error } = await requireUser(request)
+  if (error || !user) return error
+  if (user.role !== 'ADMIN' && user.role !== 'PARENT') {
+    return forbidden('Немате увид у чланарине')
+  }
 
   const db = await getDb()
-  const fees = await db.collection('membership_fees').find({ isPaid: false }).toArray()
+  const filter: Record<string, unknown> = { isPaid: false }
+  if (user.role === 'PARENT') {
+    filter.playerId = { $in: await playerIdsForParent(user.id) }
+  }
+  const fees = await db.collection('membership_fees').find(filter).toArray()
   const serialized = await Promise.all(
     fees.map(async (fee) => {
       const player = await db.collection('players').findOne(toIdFilter(String(fee.playerId)))

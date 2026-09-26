@@ -14,12 +14,15 @@ export async function POST(request: Request) {
   const db = await getDb()
   const user = await db.collection('users').findOne({ email })
   if (!user) {
-    return unauthorized('Invalid email or password')
+    return unauthorized('Неисправна е-пошта или лозинка')
   }
 
   const matches = await bcrypt.compare(password, String(user.password || ''))
   if (!matches) {
-    return unauthorized('Invalid email or password')
+    return unauthorized('Неисправна е-пошта или лозинка')
+  }
+  if (user.active === false) {
+    return unauthorized('Овај налог је деактивиран. Обратите се администратору школе.')
   }
 
   const serialized = serializeUser(user as Record<string, unknown> & { _id: unknown })

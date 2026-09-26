@@ -15,249 +15,368 @@ import {
   ListItem,
   ListItemButton,
   ListItemText,
-  useMediaQuery,
-  useTheme,
+  Menu,
+  MenuItem,
 } from '@mui/material'
-import { Menu as MenuIcon } from '@mui/icons-material'
+import { Facebook, Instagram, KeyboardArrowDown, Menu as MenuIcon } from '@mui/icons-material'
 import { useAuth } from '../contexts/AuthContext'
+import { isCoachingStaff, isStaffRole, landingPath } from '../lib/roles'
 
 interface LayoutProps {
   children: ReactNode
 }
 
+const NAVY = '#0C2E66'
+const GREEN = '#1E9B45'
+const INK = '#152033'
+
+const FACEBOOK = 'https://www.facebook.com/28JunGracanica'
+const INSTAGRAM = 'https://www.instagram.com/skolafudbala28jun/'
+
+const publicLinks = [
+  { label: 'Почетна', href: '/' },
+  { label: 'О нама', href: '/#o-nama' },
+  { label: 'Тренинзи', href: '/#treninzi' },
+  { label: 'Турнири', href: '/#vesti' },
+  { label: 'Новости', href: '/news' },
+  { label: 'Контакт', href: '/#kontakt' },
+]
+
+const greenButtonSx = {
+  bgcolor: GREEN,
+  color: '#fff',
+  fontWeight: 800,
+  letterSpacing: '0.04em',
+  textTransform: 'uppercase',
+  borderRadius: '10px',
+  px: 2.4,
+  py: 1,
+  fontSize: '0.78rem',
+  boxShadow: 'none',
+  whiteSpace: 'nowrap',
+  '&:hover': { bgcolor: '#17853A', boxShadow: 'none' },
+} as const
+
 const Layout = ({ children }: LayoutProps) => {
   const router = useRouter()
   const pathname = usePathname()
   const { isAuthenticated, logout, user } = useAuth()
-  const theme = useTheme()
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'))
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [accountAnchor, setAccountAnchor] = useState<null | HTMLElement>(null)
+
+  const isHome = pathname === '/'
+  const isAdmin = user?.role === 'ADMIN'
+  const isParent = user?.role === 'PARENT'
+  const isCoach = isCoachingStaff(user?.role)
+  const isClubStaff = isStaffRole(user?.role) && !isCoach
+
+  const accountLinks = !isAuthenticated
+    ? []
+    : isAdmin
+      ? [
+          { label: 'Контролна табла', path: '/dashboard' },
+          { label: 'Играчи', path: '/players' },
+          { label: 'Чланарине', path: '/fees' },
+          { label: 'Родитељи', path: '/roditelji' },
+          { label: 'Структура', path: '/struktura' },
+          { label: 'Управљање новостима', path: '/news-admin' },
+          { label: 'Донатори и пријатељи', path: '/supporters-admin' },
+        ]
+      : isCoach
+        ? [
+            { label: 'Тренер', path: '/trener' },
+            { label: 'Клуб', path: '/klub' },
+            { label: 'Новости', path: '/news' },
+          ]
+        : isClubStaff
+          ? [
+              { label: 'Клуб', path: '/klub' },
+              { label: 'Новости', path: '/news' },
+            ]
+          : isParent
+            ? [
+                { label: 'Моја деца', path: '/roditelj' },
+                { label: 'Новости', path: '/news' },
+              ]
+            : [{ label: 'Новости', path: '/news' }]
+
+  const cta = !isAuthenticated
+    ? { label: 'Пријави дете', path: '/register' }
+    : {
+        label: isParent ? 'Моја деца' : isAdmin ? 'Контролна табла' : isCoach ? 'Тренер' : 'Клуб',
+        path: landingPath(user?.role),
+      }
+
+  const go = (path: string) => {
+    setMobileOpen(false)
+    setAccountAnchor(null)
+    if (path.startsWith('/#') && pathname === '/') {
+      const id = path.slice(2)
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
+      return
+    }
+    router.push(path)
+  }
 
   const handleLogout = () => {
     logout()
-    router.push('/login')
     setMobileOpen(false)
+    setAccountAnchor(null)
+    router.push('/login')
   }
 
-  const handleDrawerToggle = () => {
-    setMobileOpen(!mobileOpen)
+  const linkSx = (href: string) => {
+    const active = href === '/' ? pathname === '/' : href.startsWith('/#') ? false : pathname === href
+    return {
+      color: active ? NAVY : INK,
+      fontWeight: active ? 800 : 550,
+      fontSize: '0.92rem',
+      textTransform: 'none',
+      minWidth: 0,
+      px: 1.15,
+      '&:hover': { bgcolor: 'transparent', color: NAVY },
+    } as const
   }
-
-  const isAdmin = user?.role === 'ADMIN'
-
-  const menuItems = !isAuthenticated
-    ? [
-        { label: 'Почетна', path: '/' },
-        { label: 'Новости', path: '/news' },
-        { label: 'Пријава', path: '/login' },
-        { label: 'Регистрација', path: '/register' },
-      ]
-    : [
-        { label: 'Почетна', path: '/' },
-        ...(isAdmin
-          ? [
-              { label: 'Контролна Табла', path: '/dashboard' },
-              { label: 'Играчи', path: '/players' },
-              { label: 'Чланарине', path: '/fees' },
-              { label: 'Управљање Новостима', path: '/news-admin' },
-            ]
-          : [{ label: 'Новости', path: '/news' }]),
-      ]
 
   const drawer = (
-    <Box sx={{ textAlign: 'center' }}>
+    <Box sx={{ pt: 1 }}>
       <List>
-        {menuItems.map((item) => (
-          <ListItem key={item.path} disablePadding>
-            <ListItemButton
-              onClick={() => {
-                router.push(item.path)
-                setMobileOpen(false)
-              }}
-              selected={pathname === item.path}
-              sx={{
-                textAlign: 'center',
-                '&.Mui-selected': {
-                  bgcolor: 'rgba(0, 51, 102, 0.1)',
-                },
-              }}
-            >
+        {publicLinks.map((item) => (
+          <ListItem key={item.href} disablePadding>
+            <ListItemButton onClick={() => go(item.href)} selected={pathname === item.href}>
               <ListItemText primary={item.label} />
             </ListItemButton>
           </ListItem>
         ))}
-        {isAuthenticated && (
+        {accountLinks.map((item) => (
+          <ListItem key={item.path} disablePadding>
+            <ListItemButton onClick={() => go(item.path)} selected={pathname === item.path}>
+              <ListItemText primary={item.label} />
+            </ListItemButton>
+          </ListItem>
+        ))}
+        {!isAuthenticated && (
           <ListItem disablePadding>
-            <ListItemButton
-              onClick={handleLogout}
-              sx={{
-                textAlign: 'center',
-                color: 'error.main',
-              }}
-            >
-              <ListItemText primary="Одјава" />
+            <ListItemButton onClick={() => go('/login')}>
+              <ListItemText primary="Пријава" />
             </ListItemButton>
           </ListItem>
         )}
+        {isAuthenticated && (
+          <ListItem disablePadding>
+            <ListItemButton onClick={handleLogout}>
+              <ListItemText primary="Одјава" sx={{ color: '#B42318' }} />
+            </ListItemButton>
+          </ListItem>
+        )}
+        <ListItem>
+          <Button fullWidth onClick={() => go(cta.path)} sx={greenButtonSx}>
+            {cta.label}
+          </Button>
+        </ListItem>
       </List>
     </Box>
   )
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
-      <AppBar 
-        position="static"
+    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', bgcolor: '#F4F7FB' }}>
+      <AppBar
+        position="sticky"
+        elevation={0}
         sx={{
-          background: 'linear-gradient(135deg, #003366 0%, #004080 100%)',
-          boxShadow: 3,
+          bgcolor: '#fff',
+          color: INK,
+          borderBottom: '1px solid #E6EDF4',
         }}
       >
-        <Toolbar>
-          <IconButton
-            color="inherit"
-            aria-label="open drawer"
-            edge="start"
-            onClick={handleDrawerToggle}
-            sx={{ mr: 2, display: { md: 'none' } }}
-          >
-            <MenuIcon />
-          </IconButton>
-          <Typography
-            variant="h6"
-            component="div"
-            sx={{ 
-              flexGrow: 1, 
-              cursor: 'pointer',
-              fontWeight: 'bold',
-              fontSize: { xs: '0.9rem', sm: '1rem', md: '1.25rem' },
-            }}
-            onClick={() => router.push('/')}
-          >
-            🏆 {isMobile ? '28. Јун' : 'Фудбалска Школа 28. Јун'}
-          </Typography>
-          <Box sx={{ display: { xs: 'none', md: 'flex' }, gap: 1 }}>
-            {!isAuthenticated ? (
-              <>
-                <Button color="inherit" onClick={() => router.push('/')} size="small">
-                  Почетна
+        <Container maxWidth="lg" disableGutters sx={{ px: { xs: 1.5, md: 3 } }}>
+          <Toolbar disableGutters sx={{ minHeight: { xs: 68, md: 78 } }}>
+            <IconButton
+              aria-label="отвори мени"
+              edge="start"
+              onClick={() => setMobileOpen(true)}
+              sx={{ mr: 1, display: { lg: 'none' }, color: NAVY }}
+            >
+              <MenuIcon />
+            </IconButton>
+            <Box
+              onClick={() => go('/')}
+              sx={{ display: 'flex', alignItems: 'center', gap: 1.25, cursor: 'pointer', mr: 2 }}
+            >
+              <Box
+                component="img"
+                src="/logo.png"
+                alt="Школа Фудбала 28. Јун"
+                sx={{ width: { xs: 46, md: 54 }, height: { xs: 46, md: 54 }, objectFit: 'contain' }}
+              />
+              <Box sx={{ lineHeight: 1.1 }}>
+                <Typography sx={{ fontWeight: 800, color: NAVY, fontSize: { xs: 14, md: 16 }, lineHeight: 1.15 }}>
+                  Школа Фудбала
+                </Typography>
+                <Typography sx={{ fontWeight: 700, color: NAVY, fontSize: { xs: 12, md: 13 }, lineHeight: 1.15 }}>
+                  28. Јун
+                </Typography>
+              </Box>
+            </Box>
+
+            <Box sx={{ display: { xs: 'none', lg: 'flex' }, alignItems: 'center', flexGrow: 1, justifyContent: 'center' }}>
+              {publicLinks.map((item) => (
+                <Button key={item.href} onClick={() => go(item.href)} sx={linkSx(item.href)}>
+                  {item.label}
                 </Button>
-                <Button color="inherit" onClick={() => router.push('/news')} size="small">
-                  Новости
-                </Button>
-                <Button color="inherit" onClick={() => router.push('/login')} size="small">
+              ))}
+            </Box>
+
+            <Box sx={{ display: { xs: 'none', lg: 'flex' }, alignItems: 'center', gap: 1, ml: 'auto' }}>
+              {!isAuthenticated ? (
+                <Button onClick={() => go('/login')} sx={{ ...linkSx('/login'), color: '#5E6A7A' }}>
                   Пријава
                 </Button>
-                <Button color="inherit" onClick={() => router.push('/register')} size="small">
-                  Регистрација
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button color="inherit" onClick={() => router.push('/')} size="small">
-                  Почетна
-                </Button>
-                {!isAdmin && (
-                  <Button color="inherit" onClick={() => router.push('/news')} size="small">
-                    Новости
+              ) : (
+                <>
+                  <Button
+                    onClick={(event) => setAccountAnchor(event.currentTarget)}
+                    endIcon={<KeyboardArrowDown />}
+                    sx={{ color: NAVY, fontWeight: 700, textTransform: 'none' }}
+                  >
+                    Налог
                   </Button>
-                )}
-                {isAdmin && (
-                  <>
-                    <Button
-                      color="inherit"
-                      onClick={() => router.push('/dashboard')}
-                      variant={pathname === '/dashboard' ? 'outlined' : 'text'}
-                      size="small"
-                      sx={{
-                        '&.MuiButton-outlined': {
-                          borderColor: '#FFFFFF',
-                          bgcolor: 'rgba(255,255,255,0.1)',
-                        },
-                      }}
-                    >
-                      Контролна Табла
-                    </Button>
-                    <Button
-                      color="inherit"
-                      onClick={() => router.push('/players')}
-                      variant={pathname === '/players' ? 'outlined' : 'text'}
-                      size="small"
-                      sx={{
-                        '&.MuiButton-outlined': {
-                          borderColor: '#FFFFFF',
-                          bgcolor: 'rgba(255,255,255,0.1)',
-                        },
-                      }}
-                    >
-                      Играчи
-                    </Button>
-                    <Button
-                      color="inherit"
-                      onClick={() => router.push('/fees')}
-                      variant={pathname === '/fees' ? 'outlined' : 'text'}
-                      size="small"
-                      sx={{
-                        '&.MuiButton-outlined': {
-                          borderColor: '#FFFFFF',
-                          bgcolor: 'rgba(255,255,255,0.1)',
-                        },
-                      }}
-                    >
-                      Чланарине
-                    </Button>
-                    <Button
-                      color="inherit"
-                      onClick={() => router.push('/news-admin')}
-                      variant={pathname === '/news-admin' ? 'outlined' : 'text'}
-                      size="small"
-                      sx={{
-                        '&.MuiButton-outlined': {
-                          borderColor: '#FFFFFF',
-                          bgcolor: 'rgba(255,255,255,0.1)',
-                        },
-                      }}
-                    >
-                      Управљање Новостима
-                    </Button>
-                  </>
-                )}
-                <Button color="inherit" onClick={handleLogout} size="small">
-                  Одјава
-                </Button>
-              </>
-            )}
-          </Box>
-        </Toolbar>
+                  <Menu
+                    anchorEl={accountAnchor}
+                    open={Boolean(accountAnchor)}
+                    onClose={() => setAccountAnchor(null)}
+                  >
+                    {accountLinks.map((item) => (
+                      <MenuItem key={item.path} selected={pathname === item.path} onClick={() => go(item.path)}>
+                        {item.label}
+                      </MenuItem>
+                    ))}
+                    <MenuItem onClick={handleLogout}>Одјава</MenuItem>
+                  </Menu>
+                </>
+              )}
+              <Button onClick={() => go(cta.path)} sx={greenButtonSx}>
+                {cta.label}
+              </Button>
+            </Box>
+          </Toolbar>
+        </Container>
       </AppBar>
-      <Box component="nav">
-        <Drawer
-          variant="temporary"
-          open={mobileOpen}
-          onClose={handleDrawerToggle}
-          ModalProps={{
-            keepMounted: true, // Better open performance on mobile.
-          }}
-          sx={{
-            display: { xs: 'block', md: 'none' },
-            '& .MuiDrawer-paper': { boxSizing: 'border-box', width: 280 },
-          }}
-        >
-          {drawer}
-        </Drawer>
-      </Box>
-      <Container 
-        component="main" 
-        sx={{ 
-          flexGrow: 1, 
-          py: { xs: 2, sm: 3, md: 4 },
-          px: { xs: 1, sm: 2, md: 3 },
+
+      <Drawer
+        variant="temporary"
+        open={mobileOpen}
+        onClose={() => setMobileOpen(false)}
+        ModalProps={{ keepMounted: true }}
+        sx={{
+          display: { xs: 'block', lg: 'none' },
+          '& .MuiDrawer-paper': { boxSizing: 'border-box', width: 280 },
         }}
       >
-        {children}
-      </Container>
+        {drawer}
+      </Drawer>
+
+      <Box component="main" sx={{ flexGrow: 1 }}>
+        {isHome ? (
+          children
+        ) : (
+          <Container
+            sx={{
+              py: { xs: 2, sm: 3, md: 4 },
+              px: { xs: 1.5, sm: 2, md: 3 },
+            }}
+          >
+            {children}
+          </Container>
+        )}
+      </Box>
+
+      <Box component="footer" id="kontakt" sx={{ bgcolor: NAVY, color: '#fff', mt: 'auto' }}>
+        <Container maxWidth="lg" sx={{ py: { xs: 5, md: 6 } }}>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: '1.4fr 1fr 1fr 0.8fr' },
+              gap: 4,
+            }}
+          >
+            <Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mb: 1.5 }}>
+                <Box component="img" src="/logo.png" alt="" sx={{ width: 48, height: 48, objectFit: 'contain' }} />
+                <Box>
+                  <Typography sx={{ fontWeight: 800, lineHeight: 1.15 }}>Школа Фудбала</Typography>
+                  <Typography sx={{ fontWeight: 700, color: '#8FDBA8', lineHeight: 1.15 }}>28. Јун</Typography>
+                </Box>
+              </Box>
+              <Typography sx={{ color: 'rgba(255,255,255,0.78)', maxWidth: 280, lineHeight: 1.6 }}>
+                Спорт. Дружење. Развој. Школа фудбала за децу из Грачанице.
+              </Typography>
+            </Box>
+            <Box>
+              <Typography sx={{ fontWeight: 800, mb: 1.5 }}>Брзи линкови</Typography>
+              <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 0.5 }}>
+                {publicLinks.map((item) => (
+                  <Button
+                    key={item.href}
+                    onClick={() => go(item.href)}
+                    sx={{ color: 'rgba(255,255,255,0.82)', textTransform: 'none', px: 0, justifyContent: 'flex-start', minWidth: 0 }}
+                  >
+                    {item.label}
+                  </Button>
+                ))}
+              </Box>
+            </Box>
+            <Box>
+              <Typography sx={{ fontWeight: 800, mb: 1.5 }}>Контакт</Typography>
+              <Typography sx={{ color: 'rgba(255,255,255,0.82)', lineHeight: 1.7 }}>
+                Спортски центар
+                <br />
+                Грачаница
+              </Typography>
+              <Button
+                onClick={() => go('/register')}
+                sx={{ color: '#8FDBA8', textTransform: 'none', px: 0, mt: 1, fontWeight: 700 }}
+              >
+                Пријава детета
+              </Button>
+            </Box>
+            <Box>
+              <Typography sx={{ fontWeight: 800, mb: 1.5 }}>Пратите нас</Typography>
+              <Box sx={{ display: 'flex', gap: 1 }}>
+                <IconButton
+                  component="a"
+                  href={FACEBOOK}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Facebook"
+                  sx={{ color: '#fff', border: '1px solid rgba(255,255,255,0.25)' }}
+                >
+                  <Facebook />
+                </IconButton>
+                <IconButton
+                  component="a"
+                  href={INSTAGRAM}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram"
+                  sx={{ color: '#fff', border: '1px solid rgba(255,255,255,0.25)' }}
+                >
+                  <Instagram />
+                </IconButton>
+              </Box>
+            </Box>
+          </Box>
+        </Container>
+        <Box sx={{ borderTop: '1px solid rgba(255,255,255,0.12)', py: 2 }}>
+          <Container maxWidth="lg">
+            <Typography sx={{ color: 'rgba(255,255,255,0.65)', fontSize: 13 }}>
+              © {new Date().getFullYear()} Школа Фудбала 28. Јун · Грачаница
+            </Typography>
+          </Container>
+        </Box>
+      </Box>
     </Box>
   )
 }
 
 export default Layout
-

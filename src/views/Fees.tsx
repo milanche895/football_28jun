@@ -182,7 +182,7 @@ const Fees = () => {
         gap={{ xs: 2, sm: 0 }}
       >
         <Typography variant="h4" component="h1" sx={{ fontSize: { xs: '1.5rem', sm: '2rem' } }}>
-          Membership Fees
+          Чланарине
         </Typography>
         <Button 
           variant="contained" 
@@ -190,7 +190,7 @@ const Fees = () => {
           onClick={() => handleOpen()}
           sx={{ width: { xs: '100%', sm: 'auto' } }}
         >
-          Add Fee
+          Додај чланарину
         </Button>
       </Box>
 
@@ -203,7 +203,7 @@ const Fees = () => {
         sx={{ width: '100%' }}
       >
         <TextField
-          label="Month"
+          label="Месец"
           type="month"
           value={selectedMonth}
           onChange={(e) => setSelectedMonth(e.target.value)}
@@ -213,7 +213,7 @@ const Fees = () => {
         {summary && (
           <Box sx={{ textAlign: { xs: 'center', sm: 'left' }, width: { xs: '100%', sm: 'auto' } }}>
             <Typography variant="body2" color="text.secondary">
-              Paid: {summary.paidCount} | Unpaid: {summary.unpaidCount} | Total: {summary.totalPlayers}
+              Плаћено: {summary.paidCount} | Неплаћено: {summary.unpaidCount} | Укупно: {summary.totalPlayers}
             </Typography>
           </Box>
         )}
@@ -232,20 +232,20 @@ const Fees = () => {
                       </Typography>
                       {fee ? (
                         <Chip
-                          label={fee.isPaid ? 'Paid' : 'Unpaid'}
+                          label={fee.isPaid ? 'Плаћено' : 'Неплаћено'}
                           color={fee.isPaid ? 'success' : 'error'}
                           size="small"
                         />
                       ) : (
-                        <Chip label="Not Set" color="default" size="small" />
+                        <Chip label="Није постављено" color="default" size="small" />
                       )}
                     </Box>
                     <Box mb={2}>
-                      <Typography variant="body2"><strong>Amount:</strong> {fee ? `$${fee.amount.toFixed(2)}` : '-'}</Typography>
+                      <Typography variant="body2"><strong>Износ:</strong> {fee ? `${fee.amount.toFixed(2)} RSD` : '-'}</Typography>
                       <Typography variant="body2">
-                        <strong>Paid Date:</strong> {fee?.paidAt ? format(new Date(fee.paidAt), 'MMM dd, yyyy') : '-'}
+                        <strong>Датум плаћања:</strong> {fee?.paidAt ? format(new Date(fee.paidAt), 'dd.MM.yyyy') : '-'}
                       </Typography>
-                      <Typography variant="body2"><strong>Note:</strong> {fee?.note || '-'}</Typography>
+                      <Typography variant="body2"><strong>Напомена:</strong> {fee?.note || '-'}</Typography>
                     </Box>
                     <Box display="flex" gap={1} flexWrap="wrap">
                       {fee ? (
@@ -286,7 +286,7 @@ const Fees = () => {
                             setOpen(true)
                           }}
                         >
-                          Add Fee
+                          Додај чланарину
                         </Button>
                       )}
                     </Box>
@@ -297,7 +297,7 @@ const Fees = () => {
           ) : (
             <Grid item xs={12}>
               <Typography textAlign="center" color="text.secondary" py={4}>
-                No players found
+                Нема играча
               </Typography>
             </Grid>
           )}
@@ -307,12 +307,12 @@ const Fees = () => {
           <Table>
           <TableHead>
             <TableRow>
-              <TableCell>Player Name</TableCell>
-              <TableCell>Amount</TableCell>
-              <TableCell>Status</TableCell>
-              <TableCell>Paid Date</TableCell>
-              <TableCell>Note</TableCell>
-              <TableCell>Actions</TableCell>
+              <TableCell>Име играча</TableCell>
+              <TableCell>Износ</TableCell>
+              <TableCell>Статус</TableCell>
+              <TableCell>Датум плаћања</TableCell>
+              <TableCell>Напомена</TableCell>
+              <TableCell>Акције</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -325,20 +325,20 @@ const Fees = () => {
                   <TableCell>
                     {player.firstName} {player.lastName}
                   </TableCell>
-                  <TableCell>{fee ? `$${fee.amount.toFixed(2)}` : '-'}</TableCell>
+                  <TableCell>{fee ? `${fee.amount.toFixed(2)} RSD` : '-'}</TableCell>
                   <TableCell>
                     {fee ? (
                       <Chip
-                        label={fee.isPaid ? 'Paid' : 'Unpaid'}
+                        label={fee.isPaid ? 'Плаћено' : 'Неплаћено'}
                         color={fee.isPaid ? 'success' : 'error'}
                         size="small"
                       />
                     ) : (
-                      <Chip label="Not Set" color="default" size="small" />
+                      <Chip label="Није постављено" color="default" size="small" />
                     )}
                   </TableCell>
                   <TableCell>
-                    {fee?.paidAt ? format(new Date(fee.paidAt), 'MMM dd, yyyy') : '-'}
+                    {fee?.paidAt ? format(new Date(fee.paidAt), 'dd.MM.yyyy') : '-'}
                   </TableCell>
                   <TableCell>{fee?.note || '-'}</TableCell>
                   <TableCell>
@@ -347,7 +347,7 @@ const Fees = () => {
                         <IconButton
                           size="small"
                           onClick={() => handleOpen(fee)}
-                          title="Edit"
+                          title="Измени"
                         >
                           <EditIcon />
                         </IconButton>
@@ -356,7 +356,7 @@ const Fees = () => {
                             size="small"
                             onClick={() => handleMarkUnpaid(fee)}
                             color="warning"
-                            title="Mark as Unpaid"
+                            title="Означи као неплаћено"
                           >
                             <CloseIcon />
                           </IconButton>
@@ -365,7 +365,7 @@ const Fees = () => {
                             size="small"
                             onClick={() => handleMarkPaid(fee)}
                             color="success"
-                            title="Mark as Paid"
+                            title="Означи као плаћено"
                           >
                             <CheckIcon />
                           </IconButton>
@@ -386,7 +386,7 @@ const Fees = () => {
                           setOpen(true)
                         }}
                       >
-                        Add Fee
+                        Додај чланарину
                       </Button>
                     )}
                   </TableCell>
@@ -395,7 +395,7 @@ const Fees = () => {
             ) : (
               <TableRow>
                 <TableCell colSpan={6} align="center">
-                  No players found
+                  Нема играча
                 </TableCell>
               </TableRow>
             )}
@@ -412,20 +412,20 @@ const Fees = () => {
         fullScreen={isMobile}
       >
         <form onSubmit={handleSubmit}>
-          <DialogTitle>{editingFee ? 'Edit Fee' : 'Add Fee'}</DialogTitle>
+          <DialogTitle>{editingFee ? 'Измени чланарину' : 'Додај чланарину'}</DialogTitle>
           <DialogContent>
             {(createMutation.isError || updateMutation.isError) && (
               <Alert severity="error" sx={{ mb: 2 }}>
-                An error occurred
+                Дошло је до грешке
               </Alert>
             )}
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
               <FormControl fullWidth required>
-                <InputLabel>Player</InputLabel>
+                <InputLabel>Играч</InputLabel>
                 <Select
                   value={formData.playerId}
                   onChange={(e) => setFormData({ ...formData, playerId: e.target.value })}
-                  label="Player"
+                  label="Играч"
                   disabled={!!editingFee}
                 >
                   {players?.map((player) => (
@@ -436,7 +436,7 @@ const Fees = () => {
                 </Select>
               </FormControl>
               <TextField
-                label="Month"
+                label="Месец"
                 type="month"
                 value={formData.month}
                 onChange={(e) => setFormData({ ...formData, month: e.target.value })}
@@ -445,7 +445,7 @@ const Fees = () => {
                 InputLabelProps={{ shrink: true }}
               />
               <TextField
-                label="Amount"
+                label="Износ (RSD)"
                 type="number"
                 value={formData.amount}
                 onChange={(e) => setFormData({ ...formData, amount: parseFloat(e.target.value) })}
@@ -454,7 +454,7 @@ const Fees = () => {
                 inputProps={{ min: 0, step: 0.01 }}
               />
               <TextField
-                label="Note"
+                label="Напомена"
                 value={formData.note}
                 onChange={(e) => setFormData({ ...formData, note: e.target.value })}
                 multiline
@@ -464,9 +464,9 @@ const Fees = () => {
             </Box>
           </DialogContent>
           <DialogActions>
-            <Button onClick={handleClose}>Cancel</Button>
+            <Button onClick={handleClose}>Откажи</Button>
             <Button type="submit" variant="contained" disabled={createMutation.isPending || updateMutation.isPending}>
-              {editingFee ? 'Update' : 'Create'}
+              {editingFee ? 'Сачувај' : 'Креирај'}
             </Button>
           </DialogActions>
         </form>

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getDb } from '@/lib/mongodb'
-import { requireUser, notFound } from '@/lib/auth'
+import { forbidden, notFound, requireAdmin, requireUser } from '@/lib/auth'
+import { userCanSeePlayer } from '@/lib/parent'
 import { serializeFee, toIdFilter } from '@/lib/serialize'
 
 export const runtime = 'nodejs'
@@ -14,17 +15,20 @@ async function withPlayerName(db: Awaited<ReturnType<typeof getDb>>, fee: Record
 }
 
 export async function GET(request: Request, { params }: Params) {
-  const { error } = await requireUser(request)
-  if (error) return error
+  const { user, error } = await requireUser(request)
+  if (error || !user) return error
 
   const db = await getDb()
   const fee = await db.collection('membership_fees').findOne(toIdFilter(params.id))
   if (!fee) return notFound('Fee not found with id: ' + params.id)
+  if (!(await userCanSeePlayer(user, String(fee.playerId)))) {
+    return forbidden('Немате увид у ову чланарину')
+  }
   return NextResponse.json(await withPlayerName(db, fee as Record<string, unknown> & { _id: unknown }))
 }
 
 export async function PUT(request: Request, { params }: Params) {
-  const { error } = await requireUser(request)
+  const { error } = await requireAdmin(request)
   if (error) return error
 
   const db = await getDb()
@@ -58,7 +62,7 @@ export async function PUT(request: Request, { params }: Params) {
 }
 
 export async function DELETE(request: Request, { params }: Params) {
-  const { error } = await requireUser(request)
+  const { error } = await requireAdmin(request)
   if (error) return error
 
   const db = await getDb()

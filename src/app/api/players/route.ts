@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getDb } from '@/lib/mongodb'
-import { requireUser, badRequest } from '@/lib/auth'
+import { requireAdmin, badRequest } from '@/lib/auth'
 import { serializePlayer } from '@/lib/serialize'
 
 export const runtime = 'nodejs'
@@ -14,7 +14,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const { error } = await requireUser(request)
+  const { error } = await requireAdmin(request)
   if (error) return error
 
   const body = await request.json()
@@ -34,6 +34,7 @@ export async function POST(request: Request) {
     joinDate: body.joinDate || now.toISOString().slice(0, 10),
     isActive: body.isActive !== undefined ? Boolean(body.isActive) : true,
     notes: body.notes || null,
+    parentId: body.parentId ? String(body.parentId) : null,
     createdAt: now,
     updatedAt: now,
   }

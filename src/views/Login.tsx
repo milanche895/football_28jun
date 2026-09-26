@@ -13,6 +13,7 @@ import {
 } from '@mui/material'
 import { useAuth } from '../contexts/AuthContext'
 import { authApi } from '../api/auth'
+import { landingPath } from '../lib/roles'
 
 const Login = () => {
   const router = useRouter()
@@ -37,9 +38,9 @@ const Login = () => {
         role: response.role,
       }
       login(response.token, userData)
-      router.push('/dashboard')
+      router.push(landingPath(response.role))
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Login failed. Please check your credentials.')
+      setError(err.response?.data?.message || 'Пријава није успела. Проверите податке.')
     } finally {
       setLoading(false)
     }
@@ -55,7 +56,7 @@ const Login = () => {
           align="center"
           sx={{ fontSize: { xs: '1.75rem', sm: '2.125rem' } }}
         >
-          Login
+          Пријава
         </Typography>
         {error && (
           <Alert severity="error" sx={{ mb: 2 }}>
@@ -65,7 +66,7 @@ const Login = () => {
         <Box component="form" onSubmit={handleSubmit}>
           <TextField
             fullWidth
-            label="Email"
+            label="Имејл"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -75,7 +76,7 @@ const Login = () => {
           />
           <TextField
             fullWidth
-            label="Password"
+            label="Лозинка"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -90,7 +91,10 @@ const Login = () => {
             sx={{ mt: 3, mb: 2 }}
             disabled={loading}
           >
-            {loading ? 'Logging in...' : 'Login'}
+            {loading ? 'Пријављивање...' : 'Пријави се'}
+          </Button>
+          <Button fullWidth onClick={() => router.push('/register')}>
+            Немате налог? Региструјте се као родитељ
           </Button>
         </Box>
       </Paper>

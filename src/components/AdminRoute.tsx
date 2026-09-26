@@ -1,6 +1,7 @@
 'use client'
 
 import { useAuth } from '@/contexts/AuthContext'
+import { landingPath } from '@/lib/roles'
 import { ReactNode, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Box, CircularProgress } from '@mui/material'
@@ -19,8 +20,12 @@ const AdminRoute = ({ children }: AdminRouteProps) => {
       router.replace('/login')
       return
     }
+    if (user?.role === 'PARENT') {
+      router.replace('/roditelj')
+      return
+    }
     if (user?.role !== 'ADMIN') {
-      router.replace('/')
+      router.replace(landingPath(user?.role))
     }
   }, [ready, isAuthenticated, user, router])
 

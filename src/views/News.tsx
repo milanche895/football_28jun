@@ -54,10 +54,10 @@ const News = () => {
         gutterBottom
         sx={{ fontSize: { xs: '1.75rem', sm: '2rem', md: '2.5rem' } }}
       >
-        News & Announcements
+        Новости
       </Typography>
       {!news || news.length === 0 ? (
-        <Typography color="text.secondary">No news available</Typography>
+        <Typography color="text.secondary">Тренутно нема новости</Typography>
       ) : (
         <Grid container spacing={3} sx={{ mt: 2 }}>
           {news.map((item) => (
@@ -81,7 +81,7 @@ const News = () => {
                     )}
                   </Box>
                   <Typography variant="body2" color="text.secondary" gutterBottom>
-                    {format(new Date(item.createdAt), 'MMMM dd, yyyy')}
+                    {format(new Date(item.createdAt), 'dd.MM.yyyy')}
                   </Typography>
                   <Typography variant="body1" sx={{ mt: 2, mb: 2 }}>
                     {item.content.length > 200
@@ -93,7 +93,7 @@ const News = () => {
                     href={`/news/${item.id}`}
                     variant="body2"
                   >
-                    Read more →
+                    Прочитај више →
                   </Link>
                 </CardContent>
               </Card>

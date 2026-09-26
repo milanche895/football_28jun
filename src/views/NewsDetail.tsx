@@ -25,7 +25,7 @@ const NewsDetail = () => {
   }
 
   if (error || !news) {
-    return <Alert severity="error">News not found</Alert>
+    return <Alert severity="error">Вест није пронађена</Alert>
   }
 
   return (
@@ -40,7 +40,7 @@ const NewsDetail = () => {
           {news.title}
         </Typography>
         <Typography variant="body2" color="text.secondary" gutterBottom>
-          {format(new Date(news.createdAt), 'MMMM dd, yyyy')}
+          {format(new Date(news.createdAt), 'dd.MM.yyyy')}
         </Typography>
         <Typography
           variant="body1"

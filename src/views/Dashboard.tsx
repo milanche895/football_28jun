@@ -39,6 +39,8 @@ import { Add as AddIcon, Edit as EditIcon, Check as CheckIcon, Close as CloseIco
 import { playersApi } from '../api/players'
 import { newsApi } from '../api/news'
 import { feesApi } from '../api/fees'
+import SupportersAdmin from './SupportersAdmin'
+import ScheduleEditor from '../components/ScheduleEditor'
 import { format } from 'date-fns'
 import { NewsRequest, PlayerRequest, MembershipFeeRequest, MembershipFeeResponse, NewsCategory } from '../types'
 
@@ -198,7 +200,7 @@ const Dashboard = () => {
   return (
     <Box>
       <Typography variant="h4" component="h1" gutterBottom>
-        Admin Dashboard
+        Контролна табла
       </Typography>
 
       {/* Statistics Cards */}
@@ -207,7 +209,7 @@ const Dashboard = () => {
           <Card>
             <CardContent>
               <Typography color="text.secondary" gutterBottom>
-                Ukupno Igrača
+                Укупно играча
               </Typography>
               <Typography variant="h4">
                 {players?.length || 0}
@@ -220,7 +222,7 @@ const Dashboard = () => {
           <Card>
             <CardContent>
               <Typography color="text.secondary" gutterBottom>
-                Ukupno Novosti
+                Укупно новости
               </Typography>
               <Typography variant="h4">
                 {news?.length || 0}
@@ -233,7 +235,7 @@ const Dashboard = () => {
           <Card>
             <CardContent>
               <Typography color="text.secondary" gutterBottom>
-                Plaćene Članarine ({selectedMonth})
+                Плаћене чланарине ({selectedMonth})
               </Typography>
               <Typography variant="h4" color="success.main">
                 {feeSummary?.paidCount || 0}
@@ -246,7 +248,7 @@ const Dashboard = () => {
           <Card>
             <CardContent>
               <Typography color="text.secondary" gutterBottom>
-                Neplaćene Članarine ({selectedMonth})
+                Неплаћене чланарине ({selectedMonth})
               </Typography>
               <Typography variant="h4" color="error.main">
                 {feeSummary?.unpaidCount || 0}
@@ -270,9 +272,11 @@ const Dashboard = () => {
             },
           }}
         >
-          <Tab label="Novosti" />
-          <Tab label="Članovi Kluba" />
-          <Tab label="Praćenje Plaćanja" />
+          <Tab label="Новости" />
+          <Tab label="Чланови клуба" />
+          <Tab label="Праћење плаћања" />
+          <Tab label="Донатори и пријатељи" />
+          <Tab label="Распоред" />
         </Tabs>
 
         <Divider sx={{ mb: 3 }} />
@@ -289,7 +293,7 @@ const Dashboard = () => {
               gap={{ xs: 2, sm: 0 }}
             >
               <Typography variant="h5" sx={{ fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>
-                Upravljanje Novostima
+                Управљање новостима
               </Typography>
               <Button
                 variant="contained"
@@ -297,7 +301,7 @@ const Dashboard = () => {
                 onClick={() => setNewsDialogOpen(true)}
                 sx={{ width: { xs: '100%', sm: 'auto' } }}
               >
-                Dodaj Novost
+                Додај вест
               </Button>
             </Box>
             {news && news.length > 0 ? (
@@ -323,7 +327,7 @@ const Dashboard = () => {
                 ))}
               </Grid>
             ) : (
-              <Typography color="text.secondary">Nema novosti</Typography>
+              <Typography color="text.secondary">Нема новости</Typography>
             )}
           </Box>
         )}
@@ -340,7 +344,7 @@ const Dashboard = () => {
               gap={{ xs: 2, sm: 0 }}
             >
               <Typography variant="h5" sx={{ fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>
-                Upravljanje Članovima Kluba
+                Управљање члановима клуба
               </Typography>
               <Button
                 variant="contained"
@@ -348,7 +352,7 @@ const Dashboard = () => {
                 onClick={() => setPlayerDialogOpen(true)}
                 sx={{ width: { xs: '100%', sm: 'auto' } }}
               >
-                Dodaj Člana
+                Додај члана
               </Button>
             </Box>
             {players && players.length > 0 ? (
@@ -368,14 +372,14 @@ const Dashboard = () => {
                               </Typography>
                             </Box>
                             <Chip
-                              label={player.isActive ? 'Aktivan' : 'Neaktivan'}
+                              label={player.isActive ? 'Активан' : 'Неактиван'}
                               color={player.isActive ? 'success' : 'default'}
                               size="small"
                             />
                           </Box>
                           <Box>
-                            <Typography variant="body2"><strong>Pozicija:</strong> {player.position || '-'}</Typography>
-                            <Typography variant="body2"><strong>Telefon:</strong> {player.phone || '-'}</Typography>
+                            <Typography variant="body2"><strong>Позиција:</strong> {player.position || '-'}</Typography>
+                            <Typography variant="body2"><strong>Телефон:</strong> {player.phone || '-'}</Typography>
                           </Box>
                         </CardContent>
                       </Card>
@@ -387,11 +391,11 @@ const Dashboard = () => {
                   <Table>
                     <TableHead>
                       <TableRow>
-                        <TableCell>Ime i Prezime</TableCell>
-                        <TableCell>Datum Rođenja</TableCell>
-                        <TableCell>Pozicija</TableCell>
-                        <TableCell>Telefon</TableCell>
-                        <TableCell>Status</TableCell>
+                        <TableCell>Име и презиме</TableCell>
+                        <TableCell>Датум рођења</TableCell>
+                        <TableCell>Позиција</TableCell>
+                        <TableCell>Телефон</TableCell>
+                        <TableCell>Статус</TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>
@@ -407,7 +411,7 @@ const Dashboard = () => {
                           <TableCell>{player.phone || '-'}</TableCell>
                           <TableCell>
                             <Chip
-                              label={player.isActive ? 'Aktivan' : 'Neaktivan'}
+                              label={player.isActive ? 'Активан' : 'Неактиван'}
                               color={player.isActive ? 'success' : 'default'}
                               size="small"
                             />
@@ -419,7 +423,7 @@ const Dashboard = () => {
                 </TableContainer>
               )
             ) : (
-              <Typography color="text.secondary">Nema članova</Typography>
+              <Typography color="text.secondary">Нема чланова</Typography>
             )}
           </Box>
         )}
@@ -436,7 +440,7 @@ const Dashboard = () => {
               gap={{ xs: 2, sm: 0 }}
             >
               <Typography variant="h5" sx={{ fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>
-                Praćenje Plaćanja Članarina
+                Праћење плаћања чланарина
               </Typography>
               <Box 
                 display="flex" 
@@ -446,7 +450,7 @@ const Dashboard = () => {
                 sx={{ width: { xs: '100%', sm: 'auto' } }}
               >
                 <TextField
-                  label="Mesec"
+                  label="Месец"
                   type="month"
                   value={selectedMonth}
                   onChange={(e) => setSelectedMonth(e.target.value)}
@@ -460,7 +464,7 @@ const Dashboard = () => {
                   onClick={() => setFeeDialogOpen(true)}
                   sx={{ width: { xs: '100%', sm: 'auto' } }}
                 >
-                  Dodaj Članarinu
+                  Додај чланарину
                 </Button>
               </Box>
             </Box>
@@ -479,20 +483,20 @@ const Dashboard = () => {
                             </Typography>
                             {fee ? (
                               <Chip
-                                label={fee.isPaid ? 'Plaćeno' : 'Neplaćeno'}
+                                label={fee.isPaid ? 'Плаћено' : 'Неплаћено'}
                                 color={fee.isPaid ? 'success' : 'error'}
                                 size="small"
                               />
                             ) : (
-                              <Chip label="Nije postavljeno" color="default" size="small" />
+                              <Chip label="Није постављено" color="default" size="small" />
                             )}
                           </Box>
                           <Box mb={2}>
-                            <Typography variant="body2"><strong>Iznos:</strong> {fee ? `${fee.amount.toFixed(2)} RSD` : '-'}</Typography>
+                            <Typography variant="body2"><strong>Износ:</strong> {fee ? `${fee.amount.toFixed(2)} RSD` : '-'}</Typography>
                             <Typography variant="body2">
-                              <strong>Datum Plaćanja:</strong> {fee?.paidAt ? format(new Date(fee.paidAt), 'dd.MM.yyyy') : '-'}
+                              <strong>Датум плаћања:</strong> {fee?.paidAt ? format(new Date(fee.paidAt), 'dd.MM.yyyy') : '-'}
                             </Typography>
-                            <Typography variant="body2"><strong>Napomena:</strong> {fee?.note || '-'}</Typography>
+                            <Typography variant="body2"><strong>Напомена:</strong> {fee?.note || '-'}</Typography>
                           </Box>
                           <Box display="flex" gap={1}>
                             {fee ? (
@@ -530,7 +534,7 @@ const Dashboard = () => {
                                   setFeeDialogOpen(true)
                                 }}
                               >
-                                Dodaj
+                                Додај
                               </Button>
                             )}
                           </Box>
@@ -541,7 +545,7 @@ const Dashboard = () => {
                 ) : (
                   <Grid item xs={12}>
                     <Typography textAlign="center" color="text.secondary" py={4}>
-                      Nema igrača
+                      Нема играча
                     </Typography>
                   </Grid>
                 )}
@@ -551,12 +555,12 @@ const Dashboard = () => {
                 <Table>
                   <TableHead>
                     <TableRow>
-                      <TableCell>Ime Igrača</TableCell>
-                      <TableCell>Iznos</TableCell>
-                      <TableCell>Status</TableCell>
-                      <TableCell>Datum Plaćanja</TableCell>
-                      <TableCell>Napomena</TableCell>
-                      <TableCell>Akcije</TableCell>
+                      <TableCell>Име играча</TableCell>
+                      <TableCell>Износ</TableCell>
+                      <TableCell>Статус</TableCell>
+                      <TableCell>Датум плаћања</TableCell>
+                      <TableCell>Напомена</TableCell>
+                      <TableCell>Акције</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
@@ -573,12 +577,12 @@ const Dashboard = () => {
                           <TableCell>
                             {fee ? (
                               <Chip
-                                label={fee.isPaid ? 'Plaćeno' : 'Neplaćeno'}
+                                label={fee.isPaid ? 'Плаћено' : 'Неплаћено'}
                                 color={fee.isPaid ? 'success' : 'error'}
                                 size="small"
                               />
                             ) : (
-                              <Chip label="Nije postavljeno" color="default" size="small" />
+                              <Chip label="Није постављено" color="default" size="small" />
                             )}
                           </TableCell>
                           <TableCell>
@@ -593,7 +597,7 @@ const Dashboard = () => {
                                     size="small"
                                     onClick={() => handleMarkUnpaid(fee)}
                                     color="warning"
-                                    title="Označi kao neplaćeno"
+                                    title="Означи као неплаћено"
                                   >
                                     <CloseIcon />
                                   </IconButton>
@@ -602,7 +606,7 @@ const Dashboard = () => {
                                     size="small"
                                     onClick={() => handleMarkPaid(fee)}
                                     color="success"
-                                    title="Označi kao plaćeno"
+                                    title="Означи као плаћено"
                                   >
                                     <CheckIcon />
                                   </IconButton>
@@ -623,7 +627,7 @@ const Dashboard = () => {
                                   setFeeDialogOpen(true)
                                 }}
                               >
-                                Dodaj
+                                Додај
                               </Button>
                             )}
                           </TableCell>
@@ -632,7 +636,7 @@ const Dashboard = () => {
                     ) : (
                       <TableRow>
                         <TableCell colSpan={6} align="center">
-                          Nema igrača
+                          Нема играча
                         </TableCell>
                       </TableRow>
                     )}
@@ -642,6 +646,9 @@ const Dashboard = () => {
             )}
           </Box>
         )}
+
+        {tabValue === 3 && <SupportersAdmin />}
+        {tabValue === 4 && <ScheduleEditor />}
       </Box>
 
       {/* News Dialog */}
@@ -661,16 +668,16 @@ const Dashboard = () => {
             createNewsMutation.mutate(newsFormData)
           }}
         >
-          <DialogTitle>Dodaj Novost</DialogTitle>
+          <DialogTitle>Додај вест</DialogTitle>
           <DialogContent>
             {createNewsMutation.isError && (
               <Alert severity="error" sx={{ mb: 2 }}>
-                Došlo je do greške
+                Дошло је до грешке
               </Alert>
             )}
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
               <TextField
-                label="Naslov"
+                label="Наслов"
                 value={newsFormData.title}
                 onChange={(e) => setNewsFormData({ ...newsFormData, title: e.target.value })}
                 required
@@ -689,7 +696,7 @@ const Dashboard = () => {
                 </Select>
               </FormControl>
               <TextField
-                label="Sadržaj"
+                label="Садржај"
                 value={newsFormData.content}
                 onChange={(e) => setNewsFormData({ ...newsFormData, content: e.target.value })}
                 required
@@ -698,7 +705,7 @@ const Dashboard = () => {
                 fullWidth
               />
               <TextField
-                label="URL Slike (opciono)"
+                label="URL слике (опционо)"
                 value={newsFormData.coverImageUrl}
                 onChange={(e) => setNewsFormData({ ...newsFormData, coverImageUrl: e.target.value })}
                 fullWidth
@@ -712,10 +719,10 @@ const Dashboard = () => {
                 setNewsDialogOpen(false)
               }}
             >
-              Otkaži
+              Откажи
             </Button>
             <Button type="submit" variant="contained" disabled={createNewsMutation.isPending}>
-              Kreiraj
+              Креирај
             </Button>
           </DialogActions>
         </form>
@@ -735,18 +742,18 @@ const Dashboard = () => {
             createPlayerMutation.mutate(playerFormData)
           }}
         >
-          <DialogTitle>Dodaj Člana Kluba</DialogTitle>
+          <DialogTitle>Додај члана клуба</DialogTitle>
           <DialogContent>
             {createPlayerMutation.isError && (
               <Alert severity="error" sx={{ mb: 2 }}>
-                Došlo je do greške
+                Дошло је до грешке
               </Alert>
             )}
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
               <Grid container spacing={2}>
                 <Grid item xs={12} sm={6}>
                   <TextField
-                    label="Ime"
+                    label="Име"
                     value={playerFormData.firstName}
                     onChange={(e) => setPlayerFormData({ ...playerFormData, firstName: e.target.value })}
                     required
@@ -755,7 +762,7 @@ const Dashboard = () => {
                 </Grid>
                 <Grid item xs={12} sm={6}>
                   <TextField
-                    label="Prezime"
+                    label="Презиме"
                     value={playerFormData.lastName}
                     onChange={(e) => setPlayerFormData({ ...playerFormData, lastName: e.target.value })}
                     required
@@ -764,7 +771,7 @@ const Dashboard = () => {
                 </Grid>
                 <Grid item xs={12} sm={6}>
                   <TextField
-                    label="Datum Rođenja"
+                    label="Датум рођења"
                     type="date"
                     value={playerFormData.dateOfBirth}
                     onChange={(e) => setPlayerFormData({ ...playerFormData, dateOfBirth: e.target.value })}
@@ -775,7 +782,7 @@ const Dashboard = () => {
                 </Grid>
                 <Grid item xs={12} sm={6}>
                   <TextField
-                    label="Pozicija"
+                    label="Позиција"
                     value={playerFormData.position}
                     onChange={(e) => setPlayerFormData({ ...playerFormData, position: e.target.value })}
                     fullWidth
@@ -783,7 +790,7 @@ const Dashboard = () => {
                 </Grid>
                 <Grid item xs={12} sm={6}>
                   <TextField
-                    label="Ime Roditelja"
+                    label="Име родитеља"
                     value={playerFormData.parentName}
                     onChange={(e) => setPlayerFormData({ ...playerFormData, parentName: e.target.value })}
                     fullWidth
@@ -791,7 +798,7 @@ const Dashboard = () => {
                 </Grid>
                 <Grid item xs={12} sm={6}>
                   <TextField
-                    label="Telefon"
+                    label="Телефон"
                     value={playerFormData.phone}
                     onChange={(e) => setPlayerFormData({ ...playerFormData, phone: e.target.value })}
                     fullWidth
@@ -799,7 +806,7 @@ const Dashboard = () => {
                 </Grid>
                 <Grid item xs={12} sm={6}>
                   <TextField
-                    label="Email"
+                    label="Имејл"
                     type="email"
                     value={playerFormData.email}
                     onChange={(e) => setPlayerFormData({ ...playerFormData, email: e.target.value })}
@@ -808,7 +815,7 @@ const Dashboard = () => {
                 </Grid>
                 <Grid item xs={12} sm={6}>
                   <TextField
-                    label="Datum Pridruživanja"
+                    label="Датум приступања"
                     type="date"
                     value={playerFormData.joinDate}
                     onChange={(e) => setPlayerFormData({ ...playerFormData, joinDate: e.target.value })}
@@ -820,9 +827,9 @@ const Dashboard = () => {
             </Box>
           </DialogContent>
           <DialogActions>
-            <Button onClick={() => setPlayerDialogOpen(false)}>Otkaži</Button>
+            <Button onClick={() => setPlayerDialogOpen(false)}>Откажи</Button>
             <Button type="submit" variant="contained" disabled={createPlayerMutation.isPending}>
-              Kreiraj
+              Креирај
             </Button>
           </DialogActions>
         </form>
@@ -842,20 +849,20 @@ const Dashboard = () => {
             createFeeMutation.mutate(feeFormData)
           }}
         >
-          <DialogTitle>Dodaj Članarinu</DialogTitle>
+          <DialogTitle>Додај чланарину</DialogTitle>
           <DialogContent>
             {createFeeMutation.isError && (
               <Alert severity="error" sx={{ mb: 2 }}>
-                Došlo je do greške
+                Дошло је до грешке
               </Alert>
             )}
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
               <FormControl fullWidth required>
-                <InputLabel>Igrač</InputLabel>
+                <InputLabel>Играч</InputLabel>
                 <Select
                   value={feeFormData.playerId}
                   onChange={(e) => setFeeFormData({ ...feeFormData, playerId: e.target.value })}
-                  label="Igrač"
+                  label="Играч"
                 >
                   {players?.map((player) => (
                     <MenuItem key={player.id} value={player.id}>
@@ -865,7 +872,7 @@ const Dashboard = () => {
                 </Select>
               </FormControl>
               <TextField
-                label="Mesec"
+                label="Месец"
                 type="month"
                 value={feeFormData.month}
                 onChange={(e) => setFeeFormData({ ...feeFormData, month: e.target.value })}
@@ -874,7 +881,7 @@ const Dashboard = () => {
                 InputLabelProps={{ shrink: true }}
               />
               <TextField
-                label="Iznos (RSD)"
+                label="Износ (RSD)"
                 type="number"
                 value={feeFormData.amount}
                 onChange={(e) => setFeeFormData({ ...feeFormData, amount: parseFloat(e.target.value) })}
@@ -883,7 +890,7 @@ const Dashboard = () => {
                 inputProps={{ min: 0, step: 0.01 }}
               />
               <TextField
-                label="Napomena"
+                label="Напомена"
                 value={feeFormData.note}
                 onChange={(e) => setFeeFormData({ ...feeFormData, note: e.target.value })}
                 multiline
@@ -893,9 +900,9 @@ const Dashboard = () => {
             </Box>
           </DialogContent>
           <DialogActions>
-            <Button onClick={() => setFeeDialogOpen(false)}>Otkaži</Button>
+            <Button onClick={() => setFeeDialogOpen(false)}>Откажи</Button>
             <Button type="submit" variant="contained" disabled={createFeeMutation.isPending}>
-              Kreiraj
+              Креирај
             </Button>
           </DialogActions>
         </form>

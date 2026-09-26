@@ -10,30 +10,22 @@ import Layout from '@/components/Layout'
 const theme = createTheme({
   palette: {
     primary: {
-      main: '#003366',
-      light: '#004080',
-      dark: '#002244',
+      main: '#0C2E66',
+      light: '#1A4A96',
+      dark: '#081E45',
     },
     secondary: {
-      main: '#DC143C',
-      light: '#FF4569',
-      dark: '#B0122E',
+      main: '#1E9B45',
+      light: '#3CB85F',
+      dark: '#157A34',
     },
     background: {
-      default: '#F5F5F5',
+      default: '#F4F7FB',
       paper: '#FFFFFF',
     },
   },
   typography: {
-    fontFamily: [
-      '-apple-system',
-      'BlinkMacSystemFont',
-      '"Segoe UI"',
-      'Roboto',
-      '"Helvetica Neue"',
-      'Arial',
-      'sans-serif',
-    ].join(','),
+    fontFamily: 'var(--font-inter), "Segoe UI", sans-serif',
     h4: {
       fontWeight: 700,
     },
