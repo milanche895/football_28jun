@@ -68,6 +68,16 @@ export async function requireAdmin(request: Request) {
   return { user: result.user, error: null }
 }
 
+// Sve uloge osim roditelja: registracija je otvorena i svaki novi nalog je PARENT.
+export async function requireNonParent(request: Request) {
+  const result = await requireUser(request)
+  if (result.error || !result.user) return { user: null, error: result.error }
+  if (result.user.role === 'PARENT') {
+    return { user: null, error: forbidden() }
+  }
+  return { user: result.user, error: null }
+}
+
 export async function requireCoach(request: Request) {
   const result = await requireUser(request)
   if (result.error || !result.user) return { user: null, error: result.error }

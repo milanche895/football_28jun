@@ -26,6 +26,7 @@ import {
   useTheme,
 } from '@mui/material'
 import { Edit as EditIcon, Delete as DeleteIcon, Add as AddIcon } from '@mui/icons-material'
+import ImageUpload from '../components/ImageUpload'
 import { supportersApi } from '../api/supporters'
 import { SupporterRequest, SupporterResponse, SupporterType } from '../types'
 
@@ -45,6 +46,8 @@ const SupportersAdmin = () => {
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<SupporterResponse | null>(null)
   const [formData, setFormData] = useState<SupporterRequest>(emptyForm)
+
+  const [uploading, setUploading] = useState(false)
 
   const queryClient = useQueryClient()
 
@@ -271,6 +274,13 @@ const SupportersAdmin = () => {
                 fullWidth
                 placeholder="https://"
               />
+              <ImageUpload
+                label="Отпреми лого"
+                folder="supporters"
+                value={formData.logoUrl}
+                onChange={(url) => setFormData((prev) => ({ ...prev, logoUrl: url }))}
+                onUploadingChange={setUploading}
+              />
               <TextField
                 label="URL логотипа (опционо)"
                 value={formData.logoUrl}
@@ -281,7 +291,7 @@ const SupportersAdmin = () => {
           </DialogContent>
           <DialogActions>
             <Button onClick={handleClose}>Откажи</Button>
-            <Button type="submit" variant="contained" disabled={createMutation.isPending || updateMutation.isPending}>
+            <Button type="submit" variant="contained" disabled={uploading || createMutation.isPending || updateMutation.isPending}>
               {editing ? 'Сачувај' : 'Додај'}
             </Button>
           </DialogActions>

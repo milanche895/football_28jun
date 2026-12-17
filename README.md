@@ -16,6 +16,7 @@ Kopiraj `.env.example` u `.env.local` i podesi:
 - `MONGODB_URI` — MongoDB Atlas ili lokalna baza
 - `JWT_SECRET` — dugačak tajni ključ
 - `JWT_EXPIRES_IN` — npr. `24h`
+- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` — za upload slika (Cloudinary → Settings → API Keys)
 
 ## Vercel
 

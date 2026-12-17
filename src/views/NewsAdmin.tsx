@@ -26,6 +26,7 @@ import {
   useTheme,
 } from '@mui/material'
 import { Edit as EditIcon, Delete as DeleteIcon, Add as AddIcon } from '@mui/icons-material'
+import ImageUpload from '../components/ImageUpload'
 import { newsApi } from '../api/news'
 import { NewsRequest, NewsResponse, NewsCategory } from '../types'
 import { format } from 'date-fns'
@@ -54,6 +55,8 @@ const NewsAdmin = () => {
         return 'Остало'
     }
   }
+
+  const [uploading, setUploading] = useState(false)
 
   const queryClient = useQueryClient()
 
@@ -262,6 +265,13 @@ const NewsAdmin = () => {
                 rows={8}
                 fullWidth
               />
+              <ImageUpload
+                label="Отпреми слику"
+                folder="news"
+                value={formData.coverImageUrl}
+                onChange={(url) => setFormData((prev) => ({ ...prev, coverImageUrl: url }))}
+                onUploadingChange={setUploading}
+              />
               <TextField
                 label="URL Слике (опционално)"
                 value={formData.coverImageUrl}
@@ -272,7 +282,7 @@ const NewsAdmin = () => {
           </DialogContent>
           <DialogActions>
             <Button onClick={handleClose}>Откажи</Button>
-            <Button type="submit" variant="contained" disabled={createMutation.isPending || updateMutation.isPending}>
+            <Button type="submit" variant="contained" disabled={uploading || createMutation.isPending || updateMutation.isPending}>
               {editingNews ? 'Сачувај' : 'Креирај'}
             </Button>
           </DialogActions>

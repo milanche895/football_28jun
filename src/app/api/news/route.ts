@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getDb } from '@/lib/mongodb'
-import { requireUser, getAuthUser, badRequest } from '@/lib/auth'
+import { requireNonParent, getAuthUser, badRequest } from '@/lib/auth'
 import { serializeNews } from '@/lib/serialize'
 
 export const runtime = 'nodejs'
@@ -12,7 +12,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const { error } = await requireUser(request)
+  const { error } = await requireNonParent(request)
   if (error) return error
   const author = await getAuthUser(request)
 

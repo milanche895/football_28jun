@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getDb } from '@/lib/mongodb'
-import { requireUser, badRequest, notFound } from '@/lib/auth'
+import { requireNonParent, badRequest, notFound } from '@/lib/auth'
 import { serializeSupporter, toIdFilter } from '@/lib/serialize'
 
 export const runtime = 'nodejs'
@@ -8,7 +8,7 @@ export const runtime = 'nodejs'
 type Params = { params: { id: string } }
 
 export async function PUT(request: Request, { params }: Params) {
-  const { error } = await requireUser(request)
+  const { error } = await requireNonParent(request)
   if (error) return error
 
   const db = await getDb()
@@ -37,7 +37,7 @@ export async function PUT(request: Request, { params }: Params) {
 }
 
 export async function DELETE(request: Request, { params }: Params) {
-  const { error } = await requireUser(request)
+  const { error } = await requireNonParent(request)
   if (error) return error
 
   const db = await getDb()
