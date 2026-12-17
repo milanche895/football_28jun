@@ -23,6 +23,8 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
+import FilterBar from '../components/FilterBar'
+import { matchesSearch } from '../lib/search'
 import { staffApi } from '../api/staff'
 import { messageFromError } from '../lib/format'
 import { staffAccessHint, staffRoleLabel } from '../lib/roles'
@@ -61,6 +63,9 @@ function asFormRole(role: string): StaffRole {
 
 const SchoolStructure = () => {
   const queryClient = useQueryClient()
+  const [search, setSearch] = useState('')
+  const [roleFilter, setRoleFilter] = useState('')
+  const [activeFilter, setActiveFilter] = useState('')
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<StaffMember | null>(null)
   const [form, setForm] = useState<FormState>(emptyForm)
@@ -128,9 +133,15 @@ const SchoolStructure = () => {
   }
 
   const people = staffQuery.data || []
+  const visiblePeople = people.filter(
+    (person) =>
+      (!roleFilter || asFormRole(person.role) === roleFilter) &&
+      (!activeFilter || (activeFilter === 'active') === person.active) &&
+      matchesSearch(search, person.fullName, person.email, person.phone, person.title)
+  )
   const grouped = STAFF_ROLES.map((role) => ({
     ...role,
-    people: people.filter((person) => asFormRole(person.role) === role.value),
+    people: visiblePeople.filter((person) => asFormRole(person.role) === role.value),
   })).filter((group) => group.people.length > 0)
 
   if (staffQuery.isLoading) {
@@ -164,8 +175,32 @@ const SchoolStructure = () => {
         </Alert>
       )}
 
-      {people.length === 0 ? (
-        <Typography color="text.secondary">Нема унетог особља. Додајте првог тренера или члана клуба.</Typography>
+      {people.length > 0 && (
+        <FilterBar
+          search={search}
+          onSearch={setSearch}
+          placeholder="Име, имејл, телефон, функција"
+          shown={visiblePeople.length}
+          total={people.length}
+          filters={[
+            { label: 'Улога', value: roleFilter, onChange: setRoleFilter, options: STAFF_ROLES },
+            {
+              label: 'Налог',
+              value: activeFilter,
+              onChange: setActiveFilter,
+              options: [
+                { value: 'active', label: 'Активни' },
+                { value: 'inactive', label: 'Деактивирани' },
+              ],
+            },
+          ]}
+        />
+      )}
+
+      {visiblePeople.length === 0 ? (
+        <Typography color="text.secondary">
+          {people.length ? 'Нема особа за овај приказ.' : 'Нема унетог особља. Додајте првог тренера или члана клуба.'}
+        </Typography>
       ) : (
         <Box display="flex" flexDirection="column" gap={3}>
           {grouped.map((group) => (

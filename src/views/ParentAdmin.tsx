@@ -14,16 +14,15 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  FormControl,
   Grid,
-  InputLabel,
-  MenuItem,
-  Select,
   Tab,
   Tabs,
   TextField,
   Typography,
 } from '@mui/material'
+import FilterBar from '../components/FilterBar'
+import SearchSelect from '../components/SearchSelect'
+import { matchesSearch } from '../lib/search'
 import { parentApi } from '../api/parent'
 import { playersApi } from '../api/players'
 import { formatDate, messageFromError, requestStatusLabel } from '../lib/format'
@@ -31,6 +30,11 @@ import { formatDate, messageFromError, requestStatusLabel } from '../lib/format'
 const ParentAdmin = () => {
   const queryClient = useQueryClient()
   const [tab, setTab] = useState(0)
+  const [parentSearch, setParentSearch] = useState('')
+  const [childFilter, setChildFilter] = useState('')
+  const [requestSearch, setRequestSearch] = useState('')
+  const [requestStatus, setRequestStatus] = useState('')
+  const [noticeSearch, setNoticeSearch] = useState('')
   const [rejectId, setRejectId] = useState<string | null>(null)
   const [reviewNote, setReviewNote] = useState('')
   const [actionError, setActionError] = useState('')
@@ -99,6 +103,26 @@ const ParentAdmin = () => {
   const notices = noticesQuery.data || []
   const pending = requests.filter((item) => item.status === 'PENDING')
 
+  const visibleParents = parents.filter(
+    (parent) =>
+      (!childFilter || (childFilter === 'with') === parent.children.length > 0) &&
+      matchesSearch(
+        parentSearch,
+        parent.fullName,
+        parent.email,
+        parent.phone,
+        ...parent.children.map((child) => `${child.firstName} ${child.lastName}`)
+      )
+  )
+  const visibleRequests = requests.filter(
+    (item) =>
+      (!requestStatus || item.status === requestStatus) &&
+      matchesSearch(requestSearch, item.firstName, item.lastName, item.parentName, item.parentEmail, item.parentPhone)
+  )
+  const visibleNotices = notices.filter((notice) =>
+    matchesSearch(noticeSearch, notice.title, notice.message, notice.parentName, notice.playerName)
+  )
+
   if (parentsQuery.isLoading || requestsQuery.isLoading || playersQuery.isLoading) {
     return (
       <Box display="flex" justifyContent="center" alignItems="center" minHeight="400px">
@@ -151,10 +175,32 @@ const ParentAdmin = () => {
 
       {tab === 0 && (
         <Box display="flex" flexDirection="column" gap={2}>
-          {parents.length === 0 ? (
-            <Typography color="text.secondary">Нема регистрованих родитеља.</Typography>
+          {parents.length > 0 && (
+            <FilterBar
+              search={parentSearch}
+              onSearch={setParentSearch}
+              placeholder="Родитељ, имејл, телефон, дете"
+              shown={visibleParents.length}
+              total={parents.length}
+              filters={[
+                {
+                  label: 'Деца',
+                  value: childFilter,
+                  onChange: setChildFilter,
+                  options: [
+                    { value: 'with', label: 'Са повезаном децом' },
+                    { value: 'without', label: 'Без повезане деце' },
+                  ],
+                },
+              ]}
+            />
+          )}
+          {visibleParents.length === 0 ? (
+            <Typography color="text.secondary">
+              {parents.length ? 'Нема родитеља за овај приказ.' : 'Нема регистрованих родитеља.'}
+            </Typography>
           ) : (
-            parents.map((parent) => (
+            visibleParents.map((parent) => (
               <Card key={parent.id}>
                 <CardContent>
                   <Typography variant="h6">{parent.fullName}</Typography>
@@ -182,10 +228,32 @@ const ParentAdmin = () => {
 
       {tab === 1 && (
         <Box display="flex" flexDirection="column" gap={2}>
-          {requests.length === 0 ? (
-            <Typography color="text.secondary">Нема захтева за чланство.</Typography>
+          {requests.length > 0 && (
+            <FilterBar
+              search={requestSearch}
+              onSearch={setRequestSearch}
+              placeholder="Дете, родитељ, имејл, телефон"
+              shown={visibleRequests.length}
+              total={requests.length}
+              filters={[
+                {
+                  label: 'Статус',
+                  value: requestStatus,
+                  onChange: setRequestStatus,
+                  options: ['PENDING', 'APPROVED', 'REJECTED'].map((value) => ({
+                    value,
+                    label: requestStatusLabel(value),
+                  })),
+                },
+              ]}
+            />
+          )}
+          {visibleRequests.length === 0 ? (
+            <Typography color="text.secondary">
+              {requests.length ? 'Нема захтева за овај приказ.' : 'Нема захтева за чланство.'}
+            </Typography>
           ) : (
-            requests.map((item) => (
+            visibleRequests.map((item) => (
               <Card key={item.id}>
                 <CardContent>
                   <Box display="flex" justifyContent="space-between" gap={2} flexWrap="wrap">
@@ -273,21 +341,15 @@ const ParentAdmin = () => {
                     multiline
                     minRows={4}
                   />
-                  <FormControl>
-                    <InputLabel>Прималац</InputLabel>
-                    <Select
-                      label="Прималац"
-                      value={noticeForm.parentUserId}
-                      onChange={(event) => setNoticeForm({ ...noticeForm, parentUserId: event.target.value })}
-                    >
-                      <MenuItem value="">Сви родитељи</MenuItem>
-                      {parents.map((parent) => (
-                        <MenuItem key={parent.id} value={parent.id}>
-                          {parent.fullName}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
+                  <SearchSelect
+                    label="Прималац"
+                    value={noticeForm.parentUserId}
+                    onChange={(parentUserId) => setNoticeForm({ ...noticeForm, parentUserId })}
+                    options={[
+                      { id: '', label: 'Сви родитељи' },
+                      ...parents.map((parent) => ({ id: parent.id, label: parent.fullName })),
+                    ]}
+                  />
                   <Button type="submit" variant="contained" disabled={createNotice.isPending}>
                     Пошаљи
                   </Button>
@@ -296,11 +358,22 @@ const ParentAdmin = () => {
             </Card>
           </Grid>
           <Grid item xs={12} md={7}>
-            {notices.length === 0 ? (
-              <Typography color="text.secondary">Нема обавештења.</Typography>
+            {notices.length > 0 && (
+              <FilterBar
+                search={noticeSearch}
+                onSearch={setNoticeSearch}
+                placeholder="Наслов, текст, прималац"
+                shown={visibleNotices.length}
+                total={notices.length}
+              />
+            )}
+            {visibleNotices.length === 0 ? (
+              <Typography color="text.secondary">
+                {notices.length ? 'Нема обавештења за овај приказ.' : 'Нема обавештења.'}
+              </Typography>
             ) : (
               <Box display="flex" flexDirection="column" gap={1.5}>
-                {notices.map((notice) => (
+                {visibleNotices.map((notice) => (
                   <Card key={notice.id}>
                     <CardContent>
                       <Box display="flex" justifyContent="space-between" gap={2}>
@@ -344,21 +417,16 @@ const ParentAdmin = () => {
                 linkPlayer.mutate()
               }}
             >
-              <FormControl required>
-                <InputLabel>Играч</InputLabel>
-                <Select
-                  label="Играч"
-                  value={linkForm.playerId}
-                  onChange={(event) => setLinkForm({ ...linkForm, playerId: event.target.value })}
-                >
-                  {players.map((player) => (
-                    <MenuItem key={player.id} value={player.id}>
-                      {player.firstName} {player.lastName}
-                      {player.parentName ? ` (${player.parentName})` : ''}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
+              <SearchSelect
+                label="Играч"
+                required
+                value={linkForm.playerId}
+                onChange={(playerId) => setLinkForm({ ...linkForm, playerId })}
+                options={players.map((player) => ({
+                  id: player.id,
+                  label: `${player.firstName} ${player.lastName}${player.parentName ? ` (${player.parentName})` : ''}`,
+                }))}
+              />
               <TextField
                 label="Имејл родитеља"
                 type="email"

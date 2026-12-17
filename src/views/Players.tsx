@@ -30,9 +30,11 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material'
+import FilterBar from '../components/FilterBar'
+import { matchesSearch } from '../lib/search'
 import { Edit as EditIcon, Delete as DeleteIcon, Add as AddIcon } from '@mui/icons-material'
 import { playersApi } from '../api/players'
-import { PlayerRequest, PlayerResponse } from '../types'
+import { AGE_GROUPS, PlayerRequest, PlayerResponse } from '../types'
 import { format } from 'date-fns'
 
 const Players = () => {
@@ -52,6 +54,11 @@ const Players = () => {
     isActive: true,
     notes: '',
   })
+
+  const [search, setSearch] = useState('')
+  const [status, setStatus] = useState('')
+  const [position, setPosition] = useState('')
+  const [ageGroup, setAgeGroup] = useState('')
 
   const queryClient = useQueryClient()
 
@@ -137,6 +144,25 @@ const Players = () => {
     }
   }
 
+  const allPlayers = players || []
+  const positions = Array.from(new Set(allPlayers.map((player) => player.position || '').filter(Boolean))).sort()
+  const visiblePlayers = allPlayers.filter(
+    (player) =>
+      (!status || (status === 'active') === player.isActive) &&
+      (!position || player.position === position) &&
+      (!ageGroup || player.ageGroup === ageGroup) &&
+      matchesSearch(
+        search,
+        player.firstName,
+        player.lastName,
+        player.parentName,
+        player.phone,
+        player.email,
+        player.jerseyNumber
+      )
+  )
+  const emptyText = allPlayers.length ? 'Нема играча за овај приказ' : 'Нема играча'
+
   if (isLoading) {
     return (
       <Box display="flex" justifyContent="center" alignItems="center" minHeight="400px">
@@ -168,10 +194,36 @@ const Players = () => {
         </Button>
       </Box>
 
+      <FilterBar
+        search={search}
+        onSearch={setSearch}
+        placeholder="Име, родитељ, телефон, број дреса"
+        shown={visiblePlayers.length}
+        total={allPlayers.length}
+        filters={[
+          {
+            label: 'Статус',
+            value: status,
+            onChange: setStatus,
+            options: [
+              { value: 'active', label: 'Активни' },
+              { value: 'inactive', label: 'Неактивни' },
+            ],
+          },
+          {
+            label: 'Позиција',
+            value: position,
+            onChange: setPosition,
+            options: positions.map((item) => ({ value: item, label: item })),
+          },
+          { label: 'Узраст', value: ageGroup, onChange: setAgeGroup, options: AGE_GROUPS },
+        ]}
+      />
+
       {isMobile ? (
         <Grid container spacing={2}>
-          {players && players.length > 0 ? (
-            players.map((player) => (
+          {visiblePlayers.length > 0 ? (
+            visiblePlayers.map((player) => (
               <Grid item xs={12} key={player.id}>
                 <Card>
                   <CardContent>
@@ -216,7 +268,7 @@ const Players = () => {
           ) : (
             <Grid item xs={12}>
               <Typography textAlign="center" color="text.secondary" py={4}>
-                Нема играча
+                {emptyText}
               </Typography>
             </Grid>
           )}
@@ -236,8 +288,8 @@ const Players = () => {
               </TableRow>
             </TableHead>
             <TableBody>
-              {players && players.length > 0 ? (
-                players.map((player) => (
+              {visiblePlayers.length > 0 ? (
+                visiblePlayers.map((player) => (
                   <TableRow key={player.id}>
                     <TableCell>
                       {player.firstName} {player.lastName}
@@ -274,7 +326,7 @@ const Players = () => {
               ) : (
                 <TableRow>
                   <TableCell colSpan={7} align="center">
-                    Нема играча
+                    {emptyText}
                   </TableCell>
                 </TableRow>
               )}

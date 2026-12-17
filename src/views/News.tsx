@@ -1,7 +1,10 @@
 'use client'
 
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Box, Typography, Card, CardContent, Grid, Link, CircularProgress, Chip } from '@mui/material'
+import FilterBar from '../components/FilterBar'
+import { matchesSearch } from '../lib/search'
 import NextLink from 'next/link'
 import { newsApi } from '../api/news'
 import { format } from 'date-fns'
@@ -33,10 +36,18 @@ const getCategoryColor = (category?: string) => {
 }
 
 const News = () => {
+  const [search, setSearch] = useState('')
+  const [category, setCategory] = useState('')
   const { data: news, isLoading } = useQuery({
     queryKey: ['news'],
     queryFn: newsApi.getAll,
   })
+
+  const allNews = news || []
+  const visibleNews = allNews.filter(
+    (item) =>
+      (!category || (item.category || 'OSTALO') === category) && matchesSearch(search, item.title, item.content)
+  )
 
   if (isLoading) {
     return (
@@ -56,11 +67,31 @@ const News = () => {
       >
         Новости
       </Typography>
-      {!news || news.length === 0 ? (
-        <Typography color="text.secondary">Тренутно нема новости</Typography>
+      {allNews.length > 0 && (
+        <Box sx={{ mt: 2 }}>
+          <FilterBar
+            search={search}
+            onSearch={setSearch}
+            placeholder="Наслов или текст вести"
+            shown={visibleNews.length}
+            total={allNews.length}
+            filters={[
+            {
+              label: 'Категорија',
+              value: category,
+              onChange: setCategory,
+              options: ['TURNIRI', 'POSETE', 'OSTALO'].map((value) => ({ value, label: getCategoryLabel(value) })),
+            },
+          ]}
+          />
+        </Box>
+      )}
+
+      {visibleNews.length === 0 ? (
+        <Typography color="text.secondary">{allNews.length ? 'Нема вести за овај приказ' : 'Тренутно нема новости'}</Typography>
       ) : (
         <Grid container spacing={3} sx={{ mt: 2 }}>
-          {news.map((item) => (
+          {visibleNews.map((item) => (
             <Grid item xs={12} md={6} key={item.id}>
               <Card>
                 <CardContent>

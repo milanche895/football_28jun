@@ -26,6 +26,9 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
+import FilterBar from '../components/FilterBar'
+import SearchSelect from '../components/SearchSelect'
+import { matchesSearch } from '../lib/search'
 import ScheduleEditor from '../components/ScheduleEditor'
 import { playersApi } from '../api/players'
 import { parentApi } from '../api/parent'
@@ -70,6 +73,13 @@ const CoachPortal = () => {
   const [tab, setTab] = useState(0)
   const [search, setSearch] = useState('')
   const [groupFilter, setGroupFilter] = useState('')
+  const [positionFilter, setPositionFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
+  const [reportSearch, setReportSearch] = useState('')
+  const [rosterSearch, setRosterSearch] = useState('')
+  const [tournamentSearch, setTournamentSearch] = useState('')
+  const [tournamentGroup, setTournamentGroup] = useState('')
+  const [noticeSearch, setNoticeSearch] = useState('')
   const [profilePlayer, setProfilePlayer] = useState<PlayerResponse | null>(null)
   const [profile, setProfile] = useState({ position: '', ageGroup: '', preferredFoot: '', jerseyNumber: '' })
   const [profileError, setProfileError] = useState('')
@@ -213,19 +223,39 @@ const CoachPortal = () => {
     return activePlayers.filter((player) => !tournamentForm.ageGroup || player.ageGroup === tournamentForm.ageGroup)
   }, [activePlayers, tournamentForm.ageGroup])
 
-  const visiblePlayers = useMemo(() => {
-    const query = search.trim().toLowerCase()
-    return players.filter((player) => {
-      if (groupFilter && player.ageGroup !== groupFilter) return false
-      if (!query) return true
-      return `${player.firstName} ${player.lastName}`.toLowerCase().includes(query)
-    })
-  }, [players, search, groupFilter])
+  const visiblePlayers = players.filter(
+    (player) =>
+      (!groupFilter || player.ageGroup === groupFilter) &&
+      (!positionFilter || player.position === positionFilter) &&
+      (!statusFilter || (statusFilter === 'active') === player.isActive) &&
+      matchesSearch(search, player.firstName, player.lastName, player.jerseyNumber, player.parentName)
+  )
+  const positions = Array.from(new Set(players.map((player) => player.position || '').filter(Boolean))).sort()
+  const visibleReports = reports.filter((report) =>
+    matchesSearch(reportSearch, report.playerName, report.coachName, report.comment, report.goal)
+  )
+  const visibleRoster = tournamentRoster.filter((player) =>
+    matchesSearch(rosterSearch, player.firstName, player.lastName, player.position)
+  )
+  const visibleTournaments = tournaments.filter(
+    (tournament) =>
+      (!tournamentGroup || tournament.ageGroup === tournamentGroup) &&
+      matchesSearch(
+        tournamentSearch,
+        tournament.name,
+        tournament.location,
+        ...tournament.squad.map((entry) => entry.playerName)
+      )
+  )
+  const visibleNotices = notices.filter((notice) =>
+    matchesSearch(noticeSearch, notice.title, notice.message, notice.playerName)
+  )
 
   const resetTournament = () => {
     setTournamentId('')
     setTournamentForm({ name: '', date: today(), location: '', ageGroup: '', note: '', result: '' })
     setSquad({})
+    setRosterSearch('')
     setTournamentError('')
   }
 
@@ -277,29 +307,31 @@ const CoachPortal = () => {
 
       {tab === 0 && (
         <Box>
-          <Grid container spacing={2} sx={{ mb: 2 }}>
-            <Grid item xs={12} sm={6}>
-              <TextField
-                fullWidth
-                label="Претрага"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <FormControl fullWidth>
-                <InputLabel>Узраст</InputLabel>
-                <Select label="Узраст" value={groupFilter} onChange={(event) => setGroupFilter(event.target.value)}>
-                  <MenuItem value="">Сви узрасти</MenuItem>
-                  {AGE_GROUPS.map((group) => (
-                    <MenuItem key={group.value} value={group.value}>
-                      {group.label}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            </Grid>
-          </Grid>
+          <FilterBar
+            search={search}
+            onSearch={setSearch}
+            placeholder="Име, родитељ, број дреса"
+            shown={visiblePlayers.length}
+            total={players.length}
+            filters={[
+              { label: 'Узраст', value: groupFilter, onChange: setGroupFilter, options: AGE_GROUPS },
+              {
+                label: 'Позиција',
+                value: positionFilter,
+                onChange: setPositionFilter,
+                options: positions.map((item) => ({ value: item, label: item })),
+              },
+              {
+                label: 'Статус',
+                value: statusFilter,
+                onChange: setStatusFilter,
+                options: [
+                  { value: 'active', label: 'Активни' },
+                  { value: 'inactive', label: 'Неактивни' },
+                ],
+              },
+            ]}
+          />
           {visiblePlayers.length === 0 ? (
             <Typography color="text.secondary">Нема играча за овај приказ.</Typography>
           ) : (
@@ -379,20 +411,16 @@ const CoachPortal = () => {
                     saveReport.mutate()
                   }}
                 >
-                  <FormControl required>
-                    <InputLabel>Играч</InputLabel>
-                    <Select
-                      label="Играч"
-                      value={reportForm.playerId}
-                      onChange={(event) => setReportForm({ ...reportForm, playerId: event.target.value })}
-                    >
-                      {activePlayers.map((player) => (
-                        <MenuItem key={player.id} value={player.id}>
-                          {player.firstName} {player.lastName}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
+                  <SearchSelect
+                    label="Играч"
+                    required
+                    value={reportForm.playerId}
+                    onChange={(playerId) => setReportForm({ ...reportForm, playerId })}
+                    options={activePlayers.map((player) => ({
+                      id: player.id,
+                      label: `${player.firstName} ${player.lastName}`,
+                    }))}
+                  />
                   <TextField
                     label="Датум"
                     type="date"
@@ -445,11 +473,22 @@ const CoachPortal = () => {
             </Card>
           </Grid>
           <Grid item xs={12} md={7}>
-            {reports.length === 0 ? (
-              <Typography color="text.secondary">Још нема процена.</Typography>
+            {reports.length > 0 && (
+              <FilterBar
+                search={reportSearch}
+                onSearch={setReportSearch}
+                placeholder="Играч, тренер, коментар"
+                shown={visibleReports.length}
+                total={reports.length}
+              />
+            )}
+            {visibleReports.length === 0 ? (
+              <Typography color="text.secondary">
+                {reports.length ? 'Нема процена за овај приказ.' : 'Још нема процена.'}
+              </Typography>
             ) : (
               <Box display="flex" flexDirection="column" gap={1.5}>
-                {reports.map((report) => (
+                {visibleReports.map((report) => (
                   <Card key={report.id}>
                     <CardContent>
                       <Box display="flex" justifyContent="space-between" gap={2} flexWrap="wrap">
@@ -572,7 +611,16 @@ const CoachPortal = () => {
                     multiline
                     minRows={2}
                   />
-                  {tournamentRoster.map((player) => (
+                  {tournamentRoster.length > 0 && (
+                    <FilterBar
+                      search={rosterSearch}
+                      onSearch={setRosterSearch}
+                      placeholder="Играч или позиција"
+                      shown={visibleRoster.length}
+                      total={tournamentRoster.length}
+                    />
+                  )}
+                  {visibleRoster.map((player) => (
                     <Box key={player.id} display="flex" justifyContent="space-between" gap={1} alignItems="center">
                       <Typography variant="body2">
                         {player.firstName} {player.lastName}
@@ -612,11 +660,23 @@ const CoachPortal = () => {
             </Card>
           </Grid>
           <Grid item xs={12} md={7}>
-            {tournaments.length === 0 ? (
-              <Typography color="text.secondary">Још нема турнира.</Typography>
+            {tournaments.length > 0 && (
+              <FilterBar
+                search={tournamentSearch}
+                onSearch={setTournamentSearch}
+                placeholder="Назив, место, играч"
+                shown={visibleTournaments.length}
+                total={tournaments.length}
+                filters={[{ label: 'Узраст', value: tournamentGroup, onChange: setTournamentGroup, options: AGE_GROUPS }]}
+              />
+            )}
+            {visibleTournaments.length === 0 ? (
+              <Typography color="text.secondary">
+                {tournaments.length ? 'Нема турнира за овај приказ.' : 'Још нема турнира.'}
+              </Typography>
             ) : (
               <Box display="flex" flexDirection="column" gap={1.5}>
-                {tournaments.map((tournament) => (
+                {visibleTournaments.map((tournament) => (
                   <Card key={tournament.id}>
                     <CardContent>
                       <Typography fontWeight={700}>
@@ -717,21 +777,18 @@ const CoachPortal = () => {
                     multiline
                     minRows={4}
                   />
-                  <FormControl>
-                    <InputLabel>Прималац</InputLabel>
-                    <Select
-                      label="Прималац"
-                      value={noticeForm.playerId}
-                      onChange={(event) => setNoticeForm({ ...noticeForm, playerId: event.target.value })}
-                    >
-                      <MenuItem value="">Сви родитељи</MenuItem>
-                      {players.map((player) => (
-                        <MenuItem key={player.id} value={player.id}>
-                          Родитељ: {player.firstName} {player.lastName}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
+                  <SearchSelect
+                    label="Прималац"
+                    value={noticeForm.playerId}
+                    onChange={(playerId) => setNoticeForm({ ...noticeForm, playerId })}
+                    options={[
+                      { id: '', label: 'Сви родитељи' },
+                      ...players.map((player) => ({
+                        id: player.id,
+                        label: `Родитељ: ${player.firstName} ${player.lastName}`,
+                      })),
+                    ]}
+                  />
                   <Button type="submit" variant="contained" disabled={createNotice.isPending}>
                     Пошаљи
                   </Button>
@@ -740,11 +797,22 @@ const CoachPortal = () => {
             </Card>
           </Grid>
           <Grid item xs={12} md={7}>
-            {notices.length === 0 ? (
-              <Typography color="text.secondary">Нема обавештења.</Typography>
+            {notices.length > 0 && (
+              <FilterBar
+                search={noticeSearch}
+                onSearch={setNoticeSearch}
+                placeholder="Наслов, текст, играч"
+                shown={visibleNotices.length}
+                total={notices.length}
+              />
+            )}
+            {visibleNotices.length === 0 ? (
+              <Typography color="text.secondary">
+                {notices.length ? 'Нема обавештења за овај приказ.' : 'Нема обавештења.'}
+              </Typography>
             ) : (
               <Box display="flex" flexDirection="column" gap={1.5}>
-                {notices.map((notice) => (
+                {visibleNotices.map((notice) => (
                   <Card key={notice.id}>
                     <CardContent>
                       <Box display="flex" justifyContent="space-between" gap={2}>

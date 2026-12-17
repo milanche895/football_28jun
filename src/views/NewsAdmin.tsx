@@ -25,6 +25,8 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material'
+import FilterBar from '../components/FilterBar'
+import { matchesSearch } from '../lib/search'
 import { Edit as EditIcon, Delete as DeleteIcon, Add as AddIcon } from '@mui/icons-material'
 import ImageUpload from '../components/ImageUpload'
 import { newsApi } from '../api/news'
@@ -57,6 +59,9 @@ const NewsAdmin = () => {
   }
 
   const [uploading, setUploading] = useState(false)
+
+  const [search, setSearch] = useState('')
+  const [category, setCategory] = useState('')
 
   const queryClient = useQueryClient()
 
@@ -137,6 +142,12 @@ const NewsAdmin = () => {
     }
   }
 
+  const allNews = news || []
+  const visibleNews = allNews.filter(
+    (item) =>
+      (!category || (item.category || 'OSTALO') === category) && matchesSearch(search, item.title, item.content)
+  )
+
   if (isLoading) {
     return (
       <Box display="flex" justifyContent="center" alignItems="center" minHeight="400px">
@@ -168,11 +179,31 @@ const NewsAdmin = () => {
         </Button>
       </Box>
 
-      {!news || news.length === 0 ? (
-        <Typography color="text.secondary">Нема вести</Typography>
+      {allNews.length > 0 && (
+        <Box sx={{ mt: 2 }}>
+          <FilterBar
+            search={search}
+            onSearch={setSearch}
+            placeholder="Наслов или текст вести"
+            shown={visibleNews.length}
+            total={allNews.length}
+            filters={[
+            {
+              label: 'Категорија',
+              value: category,
+              onChange: setCategory,
+              options: ['TURNIRI', 'POSETE', 'OSTALO'].map((value) => ({ value, label: getCategoryLabel(value) })),
+            },
+          ]}
+          />
+        </Box>
+      )}
+
+      {visibleNews.length === 0 ? (
+        <Typography color="text.secondary">{allNews.length ? 'Нема вести за овај приказ' : 'Нема вести'}</Typography>
       ) : (
         <Grid container spacing={3}>
-          {news.map((item) => (
+          {visibleNews.map((item) => (
             <Grid item xs={12} md={6} key={item.id}>
               <Card>
                 <CardContent>

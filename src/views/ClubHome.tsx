@@ -1,7 +1,10 @@
 'use client'
 
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Box, Button, Card, CardContent, Chip, CircularProgress, Typography } from '@mui/material'
+import FilterBar from '../components/FilterBar'
+import { matchesSearch } from '../lib/search'
 import { useRouter } from 'next/navigation'
 import { playersApi } from '../api/players'
 import { staffApi } from '../api/staff'
@@ -17,6 +20,7 @@ function groupRole(role: string): StaffRole {
 
 const ClubHome = () => {
   const router = useRouter()
+  const [search, setSearch] = useState('')
   const { user } = useAuth()
   const showRoster = user?.role === 'ADMIN' || !isCoachingStaff(user?.role)
   const staffQuery = useQuery({ queryKey: ['staff'], queryFn: staffApi.getAll })
@@ -32,6 +36,10 @@ const ClubHome = () => {
     people: people.filter((person) => groupRole(person.role) === role.value),
   })).filter((group) => group.people.length > 0)
   const players = (playersQuery.data || []).filter((player) => player.isActive)
+
+  const visiblePlayers = players.filter((player) =>
+    matchesSearch(search, player.firstName, player.lastName, player.position)
+  )
 
   if (staffQuery.isLoading) {
     return (
@@ -99,11 +107,23 @@ const ClubHome = () => {
           ) : players.length === 0 ? (
             <Typography color="text.secondary">Нема активних играча.</Typography>
           ) : (
-            <Box display="flex" flexWrap="wrap" gap={1}>
-              {players.map((player) => (
-                <Chip key={player.id} label={`${player.firstName} ${player.lastName}${player.position ? ` · ${player.position}` : ''}`} />
-              ))}
-            </Box>
+            <>
+              <FilterBar
+                search={search}
+                onSearch={setSearch}
+                placeholder="Име или позиција"
+                shown={visiblePlayers.length}
+                total={players.length}
+              />
+              {visiblePlayers.length === 0 && (
+                <Typography color="text.secondary">Нема играча за овај приказ.</Typography>
+              )}
+              <Box display="flex" flexWrap="wrap" gap={1}>
+                {visiblePlayers.map((player) => (
+                  <Chip key={player.id} label={`${player.firstName} ${player.lastName}${player.position ? ` · ${player.position}` : ''}`} />
+                ))}
+              </Box>
+            </>
           )}
         </Box>
       )}

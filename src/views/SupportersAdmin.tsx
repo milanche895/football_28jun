@@ -25,6 +25,8 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material'
+import FilterBar from '../components/FilterBar'
+import { matchesSearch } from '../lib/search'
 import { Edit as EditIcon, Delete as DeleteIcon, Add as AddIcon } from '@mui/icons-material'
 import ImageUpload from '../components/ImageUpload'
 import { supportersApi } from '../api/supporters'
@@ -48,6 +50,9 @@ const SupportersAdmin = () => {
   const [formData, setFormData] = useState<SupporterRequest>(emptyForm)
 
   const [uploading, setUploading] = useState(false)
+
+  const [search, setSearch] = useState('')
+  const [typeFilter, setTypeFilter] = useState('')
 
   const queryClient = useQueryClient()
 
@@ -126,8 +131,13 @@ const SupportersAdmin = () => {
     )
   }
 
-  const donors = supporters?.filter((item) => item.type === 'DONATOR') || []
-  const friends = supporters?.filter((item) => item.type === 'PRIJATELJ') || []
+  const allSupporters = supporters || []
+  const visibleSupporters = allSupporters.filter(
+    (item) =>
+      (!typeFilter || item.type === typeFilter) && matchesSearch(search, item.name, item.description, item.website)
+  )
+  const donors = visibleSupporters.filter((item) => item.type === 'DONATOR')
+  const friends = visibleSupporters.filter((item) => item.type === 'PRIJATELJ')
 
   const renderList = (items: SupporterResponse[]) => (
     <Grid container spacing={2}>
@@ -205,8 +215,28 @@ const SupportersAdmin = () => {
         </Button>
       </Box>
 
-      {!supporters || supporters.length === 0 ? (
-        <Typography color="text.secondary">Још нема донатора ни пријатеља.</Typography>
+      {allSupporters.length > 0 && (
+        <FilterBar
+          search={search}
+          onSearch={setSearch}
+          placeholder="Назив, опис, веб сајт"
+          shown={visibleSupporters.length}
+          total={allSupporters.length}
+          filters={[
+            {
+              label: 'Врста',
+              value: typeFilter,
+              onChange: setTypeFilter,
+              options: ['DONATOR', 'PRIJATELJ'].map((value) => ({ value, label: typeLabel(value) })),
+            },
+          ]}
+        />
+      )}
+
+      {visibleSupporters.length === 0 ? (
+        <Typography color="text.secondary">
+          {allSupporters.length ? 'Нема уноса за овај приказ.' : 'Још нема донатора ни пријатеља.'}
+        </Typography>
       ) : (
         <>
           <Typography variant="h5" sx={{ mb: 2, color: '#003366' }}>

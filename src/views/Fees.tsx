@@ -19,23 +19,22 @@ import {
   DialogContent,
   DialogActions,
   TextField,
-  MenuItem,
   Alert,
   CircularProgress,
   Chip,
-  Select,
-  FormControl,
-  InputLabel,
   Card,
   CardContent,
   Grid,
   useMediaQuery,
   useTheme,
 } from '@mui/material'
+import FilterBar from '../components/FilterBar'
+import SearchSelect from '../components/SearchSelect'
+import { matchesSearch } from '../lib/search'
 import { Edit as EditIcon, Check as CheckIcon, Close as CloseIcon, Add as AddIcon } from '@mui/icons-material'
 import { feesApi } from '../api/fees'
 import { playersApi } from '../api/players'
-import { MembershipFeeRequest, MembershipFeeResponse } from '../types'
+import { AGE_GROUPS, MembershipFeeRequest, MembershipFeeResponse } from '../types'
 import { format } from 'date-fns'
 
 const Fees = () => {
@@ -54,6 +53,10 @@ const Fees = () => {
     isPaid: false,
     note: '',
   })
+
+  const [search, setSearch] = useState('')
+  const [status, setStatus] = useState('')
+  const [ageGroup, setAgeGroup] = useState('')
 
   const queryClient = useQueryClient()
 
@@ -148,20 +151,27 @@ const Fees = () => {
     })
   }
 
-  // Create a map of playerId to player name
-  const playerMap = new Map(players?.map(p => [p.id, `${p.firstName} ${p.lastName}`]) || [])
-
   // Create fee map by playerId
   const feeMap = new Map(fees?.map(f => [f.playerId, f]) || [])
 
   // Get all players and create fee entries (show all players, even without fees)
-  const displayData = players?.map(player => {
+  const allRows = players?.map(player => {
     const fee = feeMap.get(player.id)
     return {
       player,
       fee,
     }
   }) || []
+
+  const displayData = allRows.filter(({ player, fee }) => {
+    const feeStatus = !fee ? 'missing' : fee.isPaid ? 'paid' : 'unpaid'
+    return (
+      (!status || status === feeStatus) &&
+      (!ageGroup || player.ageGroup === ageGroup) &&
+      matchesSearch(search, player.firstName, player.lastName, player.parentName, fee?.note)
+    )
+  })
+  const emptyText = allRows.length ? 'Нема играча за овај приказ' : 'Нема играча'
 
   if (isLoading) {
     return (
@@ -218,6 +228,27 @@ const Fees = () => {
           </Box>
         )}
       </Box>
+
+      <FilterBar
+        search={search}
+        onSearch={setSearch}
+        placeholder="Име играча, родитељ, напомена"
+        shown={displayData.length}
+        total={allRows.length}
+        filters={[
+          {
+            label: 'Чланарина',
+            value: status,
+            onChange: setStatus,
+            options: [
+              { value: 'paid', label: 'Плаћено' },
+              { value: 'unpaid', label: 'Неплаћено' },
+              { value: 'missing', label: 'Није постављено' },
+            ],
+          },
+          { label: 'Узраст', value: ageGroup, onChange: setAgeGroup, options: AGE_GROUPS },
+        ]}
+      />
 
       {isMobile ? (
         <Grid container spacing={2}>
@@ -297,7 +328,7 @@ const Fees = () => {
           ) : (
             <Grid item xs={12}>
               <Typography textAlign="center" color="text.secondary" py={4}>
-                Нема играча
+                {emptyText}
               </Typography>
             </Grid>
           )}
@@ -395,7 +426,7 @@ const Fees = () => {
             ) : (
               <TableRow>
                 <TableCell colSpan={6} align="center">
-                  Нема играча
+                  {emptyText}
                 </TableCell>
               </TableRow>
             )}
@@ -420,21 +451,17 @@ const Fees = () => {
               </Alert>
             )}
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
-              <FormControl fullWidth required>
-                <InputLabel>Играч</InputLabel>
-                <Select
-                  value={formData.playerId}
-                  onChange={(e) => setFormData({ ...formData, playerId: e.target.value })}
-                  label="Играч"
-                  disabled={!!editingFee}
-                >
-                  {players?.map((player) => (
-                    <MenuItem key={player.id} value={player.id}>
-                      {player.firstName} {player.lastName}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
+              <SearchSelect
+                label="Играч"
+                required
+                disabled={!!editingFee}
+                value={formData.playerId}
+                onChange={(playerId) => setFormData({ ...formData, playerId })}
+                options={(players || []).map((player) => ({
+                  id: player.id,
+                  label: `${player.firstName} ${player.lastName}`,
+                }))}
+              />
               <TextField
                 label="Месец"
                 type="month"
