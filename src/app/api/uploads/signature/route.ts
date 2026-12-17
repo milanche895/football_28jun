@@ -4,7 +4,7 @@ import { requireNonParent, badRequest } from '@/lib/auth'
 
 export const runtime = 'nodejs'
 
-const ROOT_FOLDER = 'football-school'
+const ROOT_FOLDER = '28jun'
 const FOLDERS = ['news', 'supporters']
 const ALLOWED_FORMATS = 'jpg,jpeg,png,webp,gif'
 
