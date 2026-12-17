@@ -3,6 +3,8 @@ import { getDb } from '@/lib/mongodb'
 import { requireUser, requireAdmin, badRequest, notFound, forbidden } from '@/lib/auth'
 import { playerIdsForParent } from '@/lib/parent'
 import { serializeFee, toIdFilter } from '@/lib/serialize'
+import { pushToPlayerParent } from '@/lib/push'
+import { feePushMessage } from '@/lib/feePush'
 
 export const runtime = 'nodejs'
 
@@ -83,6 +85,7 @@ export async function POST(request: Request) {
   }
 
   const result = await db.collection('membership_fees').insertOne(doc)
+  await pushToPlayerParent(doc.playerId, feePushMessage(`${player.firstName} ${player.lastName}`, doc))
   return NextResponse.json(
     serializeFee({ ...doc, _id: result.insertedId }, `${player.firstName} ${player.lastName}`),
     { status: 201 }

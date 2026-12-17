@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getDb } from '@/lib/mongodb'
 import { forbidden, isCoachOrAdmin, requireUser } from '@/lib/auth'
+import { pushToAllParents } from '@/lib/push'
 import { DEFAULT_SCHEDULE, normalizeSchedule, type ScheduleDay, type TrainingSchedule } from '@/lib/schedule'
 
 export const runtime = 'nodejs'
@@ -38,6 +39,9 @@ export async function PUT(request: Request) {
   const days: ScheduleDay[] = parsed.days
   const updatedAt = new Date()
   const db = await getDb()
+  const previous = toSchedule(
+    (await db.collection(COLLECTION).findOne({ key: DOC_KEY })) as Record<string, unknown> | null
+  )
   await db.collection(COLLECTION).updateOne(
     { key: DOC_KEY },
     {
@@ -50,6 +54,16 @@ export async function PUT(request: Request) {
     },
     { upsert: true }
   )
+
+  // Чување без измена не шаље обавештење.
+  const fingerprint = (list: ScheduleDay[]) => JSON.stringify(list.map((day) => [day.key, day.slots]))
+  if (fingerprint(previous.days) !== fingerprint(days)) {
+    await pushToAllParents({
+      title: 'Измењен распоред тренинга',
+      body: 'Погледајте нови недељни распоред.',
+      url: '/#treninzi',
+    })
+  }
 
   return NextResponse.json({ days, updatedAt: updatedAt.toISOString() } satisfies TrainingSchedule)
 }

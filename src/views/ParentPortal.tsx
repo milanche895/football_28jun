@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Alert,
@@ -20,6 +20,7 @@ import {
 import { parentApi } from '../api/parent'
 import { feesApi } from '../api/fees'
 import ChildProgress, { buildAssessments } from '../components/ChildProgress'
+import InstallAppCard from '../components/InstallAppCard'
 import { MembershipRequestCreate } from '../types'
 import {
   formatAmount,
@@ -44,6 +45,13 @@ const ParentPortal = () => {
   const [form, setForm] = useState<MembershipRequestCreate>(emptyRequest)
   const [formError, setFormError] = useState('')
   const [formSuccess, setFormSuccess] = useState('')
+
+  // Додир на обавештење отвара одговарајућу картицу.
+  useEffect(() => {
+    const target = new URLSearchParams(window.location.search).get('tab')
+    if (target === 'clanarine') setTab(2)
+    if (target === 'obavestenja') setTab(3)
+  }, [])
 
   const childrenQuery = useQuery({
     queryKey: ['parent-children'],
@@ -132,6 +140,8 @@ const ParentPortal = () => {
           <Typography color="text.secondary" sx={{ mb: 3 }}>
             Овде шаљете захтев за чланство, пратите напредак деце, чланарине и обавештења тренера.
           </Typography>
+
+          <InstallAppCard notifications />
 
           <Tabs
             value={tab}

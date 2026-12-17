@@ -8,6 +8,7 @@ import { newsApi } from '../api/news'
 import { feesApi } from '../api/fees'
 import SupportersAdmin from './SupportersAdmin'
 import ScheduleEditor from '../components/ScheduleEditor'
+import InstallAppCard from '../components/InstallAppCard'
 import Players from './Players'
 import Fees from './Fees'
 import NewsAdmin from './NewsAdmin'
@@ -47,6 +48,8 @@ const Dashboard = () => {
       <Typography variant="h4" component="h1" gutterBottom>
         Контролна табла
       </Typography>
+
+      <InstallAppCard />
 
       <Grid container spacing={3} sx={{ mt: 2 }}>
         <Grid item xs={12} sm={6} md={3}>

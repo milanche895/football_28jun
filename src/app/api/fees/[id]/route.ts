@@ -3,6 +3,8 @@ import { getDb } from '@/lib/mongodb'
 import { forbidden, notFound, requireAdmin, requireUser } from '@/lib/auth'
 import { userCanSeePlayer } from '@/lib/parent'
 import { serializeFee, toIdFilter } from '@/lib/serialize'
+import { pushToPlayerParent } from '@/lib/push'
+import { feePushMessage } from '@/lib/feePush'
 
 export const runtime = 'nodejs'
 
@@ -58,7 +60,12 @@ export async function PUT(request: Request, { params }: Params) {
 
   await db.collection('membership_fees').updateOne(toIdFilter(params.id), { $set: update })
   const fee = await db.collection('membership_fees').findOne(toIdFilter(params.id))
-  return NextResponse.json(await withPlayerName(db, fee as Record<string, unknown> & { _id: unknown }))
+  const result = await withPlayerName(db, fee as Record<string, unknown> & { _id: unknown })
+  // Родитељ се обавештава само кад чланарина постане плаћена.
+  if (isPaid && !existing.isPaid) {
+    await pushToPlayerParent(result.playerId, feePushMessage(result.playerName, result))
+  }
+  return NextResponse.json(result)
 }
 
 export async function DELETE(request: Request, { params }: Params) {

@@ -30,6 +30,7 @@ import FilterBar from '../components/FilterBar'
 import SearchSelect from '../components/SearchSelect'
 import { matchesSearch } from '../lib/search'
 import ScheduleEditor from '../components/ScheduleEditor'
+import InstallAppCard from '../components/InstallAppCard'
 import { playersApi } from '../api/players'
 import { parentApi } from '../api/parent'
 import { coachApi } from '../api/coach'
@@ -289,6 +290,8 @@ const CoachPortal = () => {
         Пратите играче: позицију, узраст и процену по четири угла развоја — техника, физичка припрема, тактика и
         карактер. Одавде бирате састав за турнир и јављате родитељима.
       </Typography>
+
+      <InstallAppCard />
 
       <Tabs
         value={tab}

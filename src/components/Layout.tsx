@@ -21,6 +21,7 @@ import {
 import { Facebook, Instagram, KeyboardArrowDown, Menu as MenuIcon } from '@mui/icons-material'
 import { useAuth } from '../contexts/AuthContext'
 import { isCoachingStaff, isStaffRole, landingPath } from '../lib/roles'
+import { disablePush } from '../lib/pwaClient'
 
 interface LayoutProps {
   children: ReactNode
@@ -91,7 +92,9 @@ const Layout = ({ children }: LayoutProps) => {
     router.push(path)
   }
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    // Пре одјаве, док токен још важи: овај уређај више не прима обавештења.
+    await disablePush()
     logout()
     setMobileOpen(false)
     setAccountAnchor(null)

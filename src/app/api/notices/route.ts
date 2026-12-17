@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getDb } from '@/lib/mongodb'
 import { badRequest, forbidden, isCoachOrAdmin, notFound, requireUser } from '@/lib/auth'
 import { playerIdsForParent, playerNameById } from '@/lib/parent'
+import { pushToAllParents, pushToParent, pushToPlayerParent } from '@/lib/push'
 import { serializeNotice, toIdFilter } from '@/lib/serialize'
 
 export const runtime = 'nodejs'
@@ -87,6 +88,10 @@ export async function POST(request: Request) {
     createdAt: now,
   }
   const result = await db.collection('coach_notices').insertOne(doc)
+  const push = { title, body: message, url: '/roditelj?tab=obavestenja' }
+  if (parentUserId) await pushToParent(parentUserId, push)
+  else if (playerId) await pushToPlayerParent(playerId, push)
+  else await pushToAllParents(push)
   return NextResponse.json(
     serializeNotice({ ...doc, _id: result.insertedId }, playerName, parentName),
     { status: 201 }

@@ -1,6 +1,7 @@
 import { getDb } from './mongodb'
 import { formatDate, squadRoleLabel } from './format'
 import { playerNameMap } from './coach'
+import { pushToPlayerParent } from './push'
 
 type SquadEntry = { playerId: string; role: string }
 
@@ -39,4 +40,9 @@ export async function notifyParentsAboutTournament(input: {
   })
 
   await db.collection('coach_notices').insertMany(docs)
+  await Promise.all(
+    docs.map((doc) =>
+      pushToPlayerParent(doc.playerId, { title: doc.title, body: doc.message, url: '/roditelj?tab=obavestenja' })
+    )
+  )
 }

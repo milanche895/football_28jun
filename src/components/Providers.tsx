@@ -1,11 +1,12 @@
 'use client'
 
-import { ReactNode, useState } from 'react'
+import { ReactNode, useEffect, useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ThemeProvider, createTheme } from '@mui/material/styles'
 import CssBaseline from '@mui/material/CssBaseline'
 import { AuthProvider } from '@/contexts/AuthContext'
 import Layout from '@/components/Layout'
+import { registerServiceWorker } from '@/lib/pwaClient'
 
 const theme = createTheme({
   palette: {
@@ -50,6 +51,8 @@ export default function Providers({ children }: { children: ReactNode }) {
         },
       })
   )
+
+  useEffect(registerServiceWorker, [])
 
   return (
     <QueryClientProvider client={queryClient}>
