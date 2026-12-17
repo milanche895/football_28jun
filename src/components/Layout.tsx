@@ -37,7 +37,7 @@ const publicLinks = [
   { label: 'Почетна', href: '/' },
   { label: 'О нама', href: '/#o-nama' },
   { label: 'Тренинзи', href: '/#treninzi' },
-  { label: 'Новости и турнири', href: '/news' },
+  { label: 'Новости и турнири', href: '/#vesti' },
   { label: 'Контакт', href: '/#kontakt' },
 ]
 
@@ -83,7 +83,8 @@ const Layout = ({ children }: LayoutProps) => {
     setAccountAnchor(null)
     if (path.startsWith('/#') && pathname === '/') {
       const id = path.slice(2)
-      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
+      // Отворен мобилни мени закључава скрол, па се чека да се прво затвори.
+      setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }), mobileOpen ? 300 : 0)
       return
     }
     router.push(path)

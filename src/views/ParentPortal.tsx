@@ -33,7 +33,6 @@ const emptyRequest: MembershipRequestCreate = {
   firstName: '',
   lastName: '',
   dateOfBirth: '',
-  position: '',
   phone: '',
   notes: '',
 }
@@ -304,11 +303,6 @@ const ParentPortal = () => {
                   onChange={(event) => setForm({ ...form, dateOfBirth: event.target.value })}
                   required
                   InputLabelProps={{ shrink: true }}
-                />
-                <TextField
-                  label="Позиција"
-                  value={form.position}
-                  onChange={(event) => setForm({ ...form, position: event.target.value })}
                 />
                 <TextField
                   label="Телефон"

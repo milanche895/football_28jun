@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Box, Typography, Paper, CircularProgress, Alert } from '@mui/material'
 import { newsApi } from '../api/news'
 import { format } from 'date-fns'
+import ShareButtons from '../components/ShareButtons'
 
 const NewsDetail = () => {
   const params = useParams()
@@ -49,6 +50,7 @@ const NewsDetail = () => {
         >
           {news.content}
         </Typography>
+        <ShareButtons path={`/news/${news.id}`} />
       </Paper>
     </Box>
   )
