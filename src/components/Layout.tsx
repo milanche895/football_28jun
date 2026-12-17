@@ -32,6 +32,7 @@ const INK = '#152033'
 
 const FACEBOOK = 'https://www.facebook.com/28JunGracanica'
 const INSTAGRAM = 'https://www.instagram.com/skolafudbala28jun/'
+const VIBER_NUMBER = '+381649826686'
 
 const publicLinks = [
   { label: 'Почетна', href: '/' },
@@ -322,6 +323,16 @@ const Layout = ({ children }: LayoutProps) => {
                 Спортски центар
                 <br />
                 Грачаница
+              </Typography>
+              <Typography sx={{ color: 'rgba(255,255,255,0.82)', lineHeight: 1.7, mt: 1 }}>
+                Viber:{' '}
+                <Box
+                  component="a"
+                  href={`viber://chat?number=${encodeURIComponent(VIBER_NUMBER)}`}
+                  sx={{ color: '#fff', fontWeight: 700 }}
+                >
+                  {VIBER_NUMBER}
+                </Box>
               </Typography>
               <Button
                 onClick={() => go('/register')}
