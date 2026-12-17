@@ -37,8 +37,7 @@ const publicLinks = [
   { label: 'Почетна', href: '/' },
   { label: 'О нама', href: '/#o-nama' },
   { label: 'Тренинзи', href: '/#treninzi' },
-  { label: 'Турнири', href: '/#vesti' },
-  { label: 'Новости', href: '/news' },
+  { label: 'Новости и турнири', href: '/news' },
   { label: 'Контакт', href: '/#kontakt' },
 ]
 
@@ -70,16 +69,7 @@ const Layout = ({ children }: LayoutProps) => {
   const isCoach = isCoachingStaff(user?.role)
   const isClubStaff = isStaffRole(user?.role) && !isCoach
 
-  const accountLinks = !isAuthenticated
-    ? []
-    : isClubStaff
-          ? [
-              { label: 'Клуб', path: '/klub' },
-              { label: 'Новости', path: '/news' },
-            ]
-          : isParent || isCoach || isAdmin
-            ? []
-            : [{ label: 'Новости', path: '/news' }]
+  const accountLinks = isAuthenticated && isClubStaff ? [{ label: 'Клуб', path: '/klub' }] : []
 
   const cta = !isAuthenticated
     ? { label: 'Пријави дете', path: '/register' }
