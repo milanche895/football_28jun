@@ -6,15 +6,16 @@ import { serializeTournament, toIdFilter } from '@/lib/serialize'
 
 export const runtime = 'nodejs'
 
-type Params = { params: { id: string } }
+type Params = { params: Promise<{ id: string }> }
 
 export async function PUT(request: Request, { params }: Params) {
+  const { id } = await params
   const { user, error } = await requireUser(request)
   if (error || !user) return error
   if (!isCoachOrAdmin(user.role)) return forbidden()
 
   const db = await getDb()
-  const existing = await db.collection('tournaments').findOne(toIdFilter(params.id))
+  const existing = await db.collection('tournaments').findOne(toIdFilter(id))
   if (!existing) return notFound('Турнир није пронађен')
 
   const body = await request.json()
@@ -43,18 +44,19 @@ export async function PUT(request: Request, { params }: Params) {
     squad,
     updatedAt: new Date(),
   }
-  await db.collection('tournaments').updateOne(toIdFilter(params.id), { $set: update })
+  await db.collection('tournaments').updateOne(toIdFilter(id), { $set: update })
   const names = await playerNameMap()
   return NextResponse.json(serializeTournament({ ...existing, ...update, _id: existing._id }, names))
 }
 
 export async function DELETE(request: Request, { params }: Params) {
+  const { id } = await params
   const { user, error } = await requireUser(request)
   if (error || !user) return error
   if (!isCoachOrAdmin(user.role)) return forbidden()
 
   const db = await getDb()
-  const result = await db.collection('tournaments').deleteOne(toIdFilter(params.id))
+  const result = await db.collection('tournaments').deleteOne(toIdFilter(id))
   if (!result.deletedCount) return notFound('Турнир није пронађен')
   return new NextResponse(null, { status: 204 })
 }

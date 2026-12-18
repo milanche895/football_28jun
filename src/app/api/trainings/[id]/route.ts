@@ -6,15 +6,16 @@ import { serializeTraining, toIdFilter } from '@/lib/serialize'
 
 export const runtime = 'nodejs'
 
-type Params = { params: { id: string } }
+type Params = { params: Promise<{ id: string }> }
 
 export async function PUT(request: Request, { params }: Params) {
+  const { id } = await params
   const { user, error } = await requireUser(request)
   if (error || !user) return error
   if (!isCoachOrAdmin(user.role)) return forbidden()
 
   const db = await getDb()
-  const existing = await db.collection('training_sessions').findOne(toIdFilter(params.id))
+  const existing = await db.collection('training_sessions').findOne(toIdFilter(id))
   if (!existing) return notFound('Тренинг није пронађен')
 
   const body = await request.json()
@@ -39,7 +40,7 @@ export async function PUT(request: Request, { params }: Params) {
     attendance,
     updatedAt: new Date(),
   }
-  await db.collection('training_sessions').updateOne(toIdFilter(params.id), { $set: update })
+  await db.collection('training_sessions').updateOne(toIdFilter(id), { $set: update })
   const names = await playerNameMap()
   return NextResponse.json(
     serializeTraining({ ...existing, ...update, _id: existing._id }, names)
@@ -47,12 +48,13 @@ export async function PUT(request: Request, { params }: Params) {
 }
 
 export async function DELETE(request: Request, { params }: Params) {
+  const { id } = await params
   const { user, error } = await requireUser(request)
   if (error || !user) return error
   if (!isCoachOrAdmin(user.role)) return forbidden()
 
   const db = await getDb()
-  const result = await db.collection('training_sessions').deleteOne(toIdFilter(params.id))
+  const result = await db.collection('training_sessions').deleteOne(toIdFilter(id))
   if (!result.deletedCount) return notFound('Тренинг није пронађен')
   return new NextResponse(null, { status: 204 })
 }

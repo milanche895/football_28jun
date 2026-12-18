@@ -7,18 +7,19 @@ import { serializeStaff, toIdFilter } from '@/lib/serialize'
 
 export const runtime = 'nodejs'
 
-type Params = { params: { id: string } }
+type Params = { params: Promise<{ id: string }> }
 
 function clean(value: unknown) {
   return String(value ?? '').trim()
 }
 
 export async function PATCH(request: Request, { params }: Params) {
+  const { id } = await params
   const { error } = await requireAdmin(request)
   if (error) return error
 
   const db = await getDb()
-  const existing = await db.collection('users').findOne(toIdFilter(params.id))
+  const existing = await db.collection('users').findOne(toIdFilter(id))
   if (!existing || !isStaffRole(String(existing.role || ''))) {
     return notFound('Члан особља није пронађен')
   }
@@ -59,22 +60,23 @@ export async function PATCH(request: Request, { params }: Params) {
     update.password = await bcrypt.hash(password, 10)
   }
 
-  await db.collection('users').updateOne(toIdFilter(params.id), { $set: update })
-  const person = await db.collection('users').findOne(toIdFilter(params.id))
+  await db.collection('users').updateOne(toIdFilter(id), { $set: update })
+  const person = await db.collection('users').findOne(toIdFilter(id))
   if (!person) return notFound('Члан особља није пронађен')
   return NextResponse.json(serializeStaff(person as Record<string, unknown> & { _id: unknown }))
 }
 
 export async function DELETE(request: Request, { params }: Params) {
+  const { id } = await params
   const { error } = await requireAdmin(request)
   if (error) return error
 
   const db = await getDb()
-  const existing = await db.collection('users').findOne(toIdFilter(params.id))
+  const existing = await db.collection('users').findOne(toIdFilter(id))
   if (!existing || !isStaffRole(String(existing.role || ''))) {
     return notFound('Члан особља није пронађен')
   }
 
-  await db.collection('users').deleteOne(toIdFilter(params.id))
+  await db.collection('users').deleteOne(toIdFilter(id))
   return new NextResponse(null, { status: 204 })
 }

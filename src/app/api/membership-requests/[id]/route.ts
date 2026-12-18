@@ -5,15 +5,16 @@ import { serializeMembershipRequest, toIdFilter } from '@/lib/serialize'
 
 export const runtime = 'nodejs'
 
-type Params = { params: { id: string } }
+type Params = { params: Promise<{ id: string }> }
 
 export async function PATCH(request: Request, { params }: Params) {
+  const { id } = await params
   const { user, error } = await requireUser(request)
   if (error || !user) return error
   if (user.role !== 'ADMIN') return forbidden('Само администратор може да обради захтев')
 
   const db = await getDb()
-  const existing = await db.collection('membership_requests').findOne(toIdFilter(params.id))
+  const existing = await db.collection('membership_requests').findOne(toIdFilter(id))
   if (!existing) return notFound('Захтев није пронађен')
   if (existing.status !== 'PENDING') return badRequest('Захтев је већ обрађен')
 
@@ -45,7 +46,7 @@ export async function PATCH(request: Request, { params }: Params) {
     playerId = created.insertedId.toString()
   }
 
-  await db.collection('membership_requests').updateOne(toIdFilter(params.id), {
+  await db.collection('membership_requests').updateOne(toIdFilter(id), {
     $set: {
       status,
       playerId,
@@ -54,23 +55,24 @@ export async function PATCH(request: Request, { params }: Params) {
     },
   })
 
-  const updated = await db.collection('membership_requests').findOne(toIdFilter(params.id))
+  const updated = await db.collection('membership_requests').findOne(toIdFilter(id))
   return NextResponse.json(
     serializeMembershipRequest(updated as Record<string, unknown> & { _id: unknown })
   )
 }
 
 export async function DELETE(request: Request, { params }: Params) {
+  const { id } = await params
   const { user, error } = await requireUser(request)
   if (error || !user) return error
   if (user.role !== 'PARENT') return forbidden('Само родитељ може да откаже свој захтев')
 
   const db = await getDb()
-  const existing = await db.collection('membership_requests').findOne(toIdFilter(params.id))
+  const existing = await db.collection('membership_requests').findOne(toIdFilter(id))
   if (!existing) return notFound('Захтев није пронађен')
   if (String(existing.parentId) !== user.id) return forbidden('Ово није ваш захтев')
   if (existing.status !== 'PENDING') return badRequest('Обрађен захтев не може да се откаже')
 
-  await db.collection('membership_requests').deleteOne(toIdFilter(params.id))
+  await db.collection('membership_requests').deleteOne(toIdFilter(id))
   return new NextResponse(null, { status: 204 })
 }

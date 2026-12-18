@@ -5,15 +5,16 @@ import { toIdFilter } from '@/lib/serialize'
 
 export const runtime = 'nodejs'
 
-type Params = { params: { id: string } }
+type Params = { params: Promise<{ id: string }> }
 
 export async function DELETE(request: Request, { params }: Params) {
+  const { id } = await params
   const { user, error } = await requireUser(request)
   if (error || !user) return error
   if (!isCoachOrAdmin(user.role)) return forbidden()
 
   const db = await getDb()
-  const result = await db.collection('development_reports').deleteOne(toIdFilter(params.id))
+  const result = await db.collection('development_reports').deleteOne(toIdFilter(id))
   if (!result.deletedCount) return notFound('Процена није пронађена')
   return new NextResponse(null, { status: 204 })
 }

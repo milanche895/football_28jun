@@ -8,7 +8,7 @@ import { feePushMessage } from '@/lib/feePush'
 
 export const runtime = 'nodejs'
 
-type Params = { params: { id: string } }
+type Params = { params: Promise<{ id: string }> }
 
 async function withPlayerName(db: Awaited<ReturnType<typeof getDb>>, fee: Record<string, unknown> & { _id: unknown }) {
   const player = await db.collection('players').findOne(toIdFilter(String(fee.playerId)))
@@ -17,12 +17,13 @@ async function withPlayerName(db: Awaited<ReturnType<typeof getDb>>, fee: Record
 }
 
 export async function GET(request: Request, { params }: Params) {
+  const { id } = await params
   const { user, error } = await requireUser(request)
   if (error || !user) return error
 
   const db = await getDb()
-  const fee = await db.collection('membership_fees').findOne(toIdFilter(params.id))
-  if (!fee) return notFound('Fee not found with id: ' + params.id)
+  const fee = await db.collection('membership_fees').findOne(toIdFilter(id))
+  if (!fee) return notFound('Fee not found with id: ' + id)
   if (!(await userCanSeePlayer(user, String(fee.playerId)))) {
     return forbidden('Немате увид у ову чланарину')
   }
@@ -30,12 +31,13 @@ export async function GET(request: Request, { params }: Params) {
 }
 
 export async function PUT(request: Request, { params }: Params) {
+  const { id } = await params
   const { error } = await requireAdmin(request)
   if (error) return error
 
   const db = await getDb()
-  const existing = await db.collection('membership_fees').findOne(toIdFilter(params.id))
-  if (!existing) return notFound('Fee not found with id: ' + params.id)
+  const existing = await db.collection('membership_fees').findOne(toIdFilter(id))
+  if (!existing) return notFound('Fee not found with id: ' + id)
 
   const body = await request.json()
   const isPaid = body.isPaid !== undefined ? Boolean(body.isPaid) : existing.isPaid
@@ -58,8 +60,8 @@ export async function PUT(request: Request, { params }: Params) {
     updatedAt: new Date(),
   }
 
-  await db.collection('membership_fees').updateOne(toIdFilter(params.id), { $set: update })
-  const fee = await db.collection('membership_fees').findOne(toIdFilter(params.id))
+  await db.collection('membership_fees').updateOne(toIdFilter(id), { $set: update })
+  const fee = await db.collection('membership_fees').findOne(toIdFilter(id))
   const result = await withPlayerName(db, fee as Record<string, unknown> & { _id: unknown })
   // Родитељ се обавештава само кад чланарина постане плаћена.
   if (isPaid && !existing.isPaid) {
@@ -69,11 +71,12 @@ export async function PUT(request: Request, { params }: Params) {
 }
 
 export async function DELETE(request: Request, { params }: Params) {
+  const { id } = await params
   const { error } = await requireAdmin(request)
   if (error) return error
 
   const db = await getDb()
-  const result = await db.collection('membership_fees').deleteOne(toIdFilter(params.id))
-  if (!result.deletedCount) return notFound('Fee not found with id: ' + params.id)
+  const result = await db.collection('membership_fees').deleteOne(toIdFilter(id))
+  if (!result.deletedCount) return notFound('Fee not found with id: ' + id)
   return new NextResponse(null, { status: 204 })
 }
