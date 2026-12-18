@@ -1,14 +1,19 @@
 import { NextResponse } from 'next/server'
 import { getDb } from '@/lib/mongodb'
-import { requireAdmin, notFound } from '@/lib/auth'
+import { requireAdmin, requireUser, notFound, forbidden } from '@/lib/auth'
+import { userCanSeePlayer } from '@/lib/parent'
 import { serializePlayer, toIdFilter } from '@/lib/serialize'
 
 export const runtime = 'nodejs'
 
 type Params = { params: Promise<{ id: string }> }
 
-export async function GET(_request: Request, { params }: Params) {
+export async function GET(request: Request, { params }: Params) {
   const { id } = await params
+  const { user, error } = await requireUser(request)
+  if (error || !user) return error
+  if (!(await userCanSeePlayer(user, id))) return forbidden()
+
   const db = await getDb()
   const player = await db.collection('players').findOne(toIdFilter(id))
   if (!player) return notFound('Player not found with id: ' + id)

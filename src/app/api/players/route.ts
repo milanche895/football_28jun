@@ -1,16 +1,44 @@
 import { NextResponse } from 'next/server'
 import { getDb } from '@/lib/mongodb'
-import { requireAdmin, badRequest } from '@/lib/auth'
+import { requireAdmin, requireUser, badRequest, forbidden } from '@/lib/auth'
+import { canManageTraining, isStaffRole } from '@/lib/roles'
 import { serializePlayer } from '@/lib/serialize'
 
 export const runtime = 'nodejs'
 
-export async function GET() {
+type PlayerDoc = Record<string, unknown> & { _id: unknown }
+
+export async function GET(request: Request) {
+  const { user, error } = await requireUser(request)
+  if (error || !user) return error
+
   const db = await getDb()
-  const players = await db.collection('players').find().toArray()
-  return NextResponse.json(
-    players.map((player) => serializePlayer(player as Record<string, unknown> & { _id: unknown }))
-  )
+
+  // Admin and coaching staff: full records.
+  if (canManageTraining(user.role)) {
+    const players = await db.collection('players').find().toArray()
+    return NextResponse.json(players.map((player) => serializePlayer(player as PlayerDoc)))
+  }
+
+  // Parents: only their own children.
+  if (user.role === 'PARENT') {
+    const players = await db.collection('players').find({ parentId: user.id }).toArray()
+    return NextResponse.json(players.map((player) => serializePlayer(player as PlayerDoc)))
+  }
+
+  // Other club staff: roster only, without contact details or notes.
+  if (isStaffRole(user.role)) {
+    const players = await db.collection('players').find().toArray()
+    return NextResponse.json(
+      players.map((player) => {
+        const { id, firstName, lastName, position, ageGroup, jerseyNumber, isActive } =
+          serializePlayer(player as PlayerDoc)
+        return { id, firstName, lastName, position, ageGroup, jerseyNumber, isActive }
+      })
+    )
+  }
+
+  return forbidden()
 }
 
 export async function POST(request: Request) {
